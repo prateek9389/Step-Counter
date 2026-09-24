@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import 'package:permission_handler/permission_handler.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/shimmer_loader.dart';
 import '../../providers/ai_coach_provider.dart';
@@ -14,6 +16,8 @@ class AiCoachScreen extends ConsumerStatefulWidget {
 class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
   final TextEditingController _msgController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+  final stt.SpeechToText _speech = stt.SpeechToText();
+  bool _isListening = false;
 
   void _scrollToBottom() {
     Future.delayed(const Duration(milliseconds: 100), () {
@@ -33,6 +37,68 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
 
     ref.read(aiCoachProvider.notifier).sendMessage(msg);
     _msgController.clear();
+  }
+
+  void _toggleListening() async {
+    if (!_isListening) {
+      final status = await Permission.microphone.request();
+      if (status != PermissionStatus.granted) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Microphone permission is required to use voice input.'), backgroundColor: AppColors.danger),
+          );
+        }
+        return;
+      }
+
+      bool available = false;
+      try {
+        available = await _speech.initialize(
+          onStatus: (val) {
+            if (val == 'done' || val == 'notListening') {
+              if (mounted) setState(() => _isListening = false);
+            }
+          },
+          onError: (val) {
+            if (mounted) {
+              setState(() => _isListening = false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Speech error: ${val.errorMsg}'), backgroundColor: AppColors.danger),
+              );
+            }
+          },
+        );
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Could not initialize speech recognition. Please restart the app.'), backgroundColor: AppColors.danger),
+          );
+        }
+        return;
+      }
+
+      if (available) {
+        if (mounted) setState(() => _isListening = true);
+        _speech.listen(
+          onResult: (val) {
+            if (mounted) {
+              setState(() {
+                _msgController.text = val.recognizedWords;
+              });
+            }
+          },
+        );
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Speech recognition is not available on this device.'), backgroundColor: AppColors.warning),
+          );
+        }
+      }
+    } else {
+      if (mounted) setState(() => _isListening = false);
+      _speech.stop();
+    }
   }
 
   @override
@@ -221,12 +287,11 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                       hintText: 'Type your question...',
                       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.mic_rounded, color: AppColors.primary),
-                        onPressed: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Voice input recording started...'), backgroundColor: AppColors.primary, duration: Duration(seconds: 1)),
-                          );
-                        },
+                        icon: Icon(
+                          _isListening ? Icons.mic_off_rounded : Icons.mic_rounded,
+                          color: _isListening ? AppColors.danger : AppColors.primary,
+                        ),
+                        onPressed: _toggleListening,
                       ),
                     ),
                     onSubmitted: (val) => _sendMessage(),

@@ -8,7 +8,6 @@ import '../../providers/challenge_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/challenge.dart';
 import '../../models/badge.dart';
-import '../../models/reward.dart';
 import '../../models/reward_history.dart';
 import '../../services/reward_service.dart';
 import '../../providers/profile_provider.dart';
@@ -28,7 +27,7 @@ class _RewardsTabState extends ConsumerState<RewardsTab> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 4, vsync: this); // Added Store back in for completeness
+    _tabController = TabController(length: 3, vsync: this);
   }
 
   @override
@@ -426,7 +425,6 @@ class _RewardsTabState extends ConsumerState<RewardsTab> with SingleTickerProvid
                       Tab(text: 'Active Challenges'),
                       Tab(text: 'Achievements'),
                       Tab(text: 'Recent Rewards'),
-                      Tab(text: 'Store'),
                     ],
                   ),
                 ),
@@ -742,85 +740,6 @@ class _RewardsTabState extends ConsumerState<RewardsTab> with SingleTickerProvid
                   },
                 ),
 
-                // Tab 4: Store
-                ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(24.0, 0.0, 24.0, 110.0),
-                  itemCount: storeRewards.length,
-                  itemBuilder: (context, idx) {
-                    final reward = storeRewards[idx];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 16.0),
-                      child: GlassCard(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(16),
-                                decoration: BoxDecoration(
-                                  gradient: LinearGradient(
-                                    colors: [
-                                      AppColors.primary.withOpacity(0.2),
-                                      AppColors.primary.withOpacity(0.05),
-                                    ],
-                                    begin: Alignment.topLeft,
-                                    end: Alignment.bottomRight,
-                                  ),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 1),
-                                ),
-                                child: Icon(
-                                  reward.category == RewardCategory.giftCards
-                                      ? Icons.card_giftcard_rounded
-                                      : reward.category == RewardCategory.subscriptions
-                                          ? Icons.card_membership_rounded
-                                          : Icons.fitness_center_rounded,
-                                  color: AppColors.primary,
-                                  size: 32,
-                                ),
-                              ),
-                              const SizedBox(width: 16),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Text(
-                                          reward.providerName.toUpperCase(),
-                                          style: const TextStyle(color: AppColors.primary, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1.2),
-                                        ),
-                                        Row(
-                                          children: [
-                                            const Icon(Icons.monetization_on_rounded, color: AppColors.primary, size: 14),
-                                            const SizedBox(width: 4),
-                                            Text('${reward.coinCost}', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(reward.title, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                                    const SizedBox(height: 4),
-                                    Text(reward.description, style: theme.textTheme.bodySmall),
-                                    const SizedBox(height: 12),
-                                    CustomButton(
-                                      text: 'Redeem Reward',
-                                      onPressed: () => _showPurchaseConfirm(userProfile.uid, userProfile.coins, reward.title, reward.coinCost),
-                                      height: 38,
-                                      type: ButtonType.primary,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
               ],
             ),
           ),

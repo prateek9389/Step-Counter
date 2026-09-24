@@ -15,6 +15,7 @@ import 'package:stride_ai/services/reward_service.dart';
 import 'package:stride_ai/services/notification_service.dart';
 import 'package:stride_ai/repositories/reward_repository.dart';
 import 'package:stride_ai/models/reward_history.dart';
+import 'package:stride_ai/providers/challenge_provider.dart';
 
 final walkServiceProvider = Provider<WalkService>((ref) {
   return WalkService(
@@ -247,6 +248,14 @@ class WalkService {
             sessionToSave,
             updatedStat,
             profileToUpdate,
+          );
+
+          // Auto-sync challenge progress based on the completed walk
+          await syncChallengeProgress(
+            uid: profileToUpdate.uid,
+            todaySteps: updatedStat.steps,
+            todayDistanceKm: updatedStat.distanceKm,
+            currentStreak: profileToUpdate.currentStreak,
           );
         }
       }

@@ -90,6 +90,9 @@ void callbackDispatcher() {
       int currentSteps = prefs.getInt('last_step_count') ?? 0;
       if (savedDateId != dateId) {
         currentSteps = 0;
+        await prefs.setString('last_step_date_id', dateId);
+        await prefs.setInt('last_step_count', 0);
+        await prefs.setBool('last_step_goal_completed', false);
       }
       final stepGoal = prefs.getInt('daily_step_goal') ?? 10000;
 
@@ -120,54 +123,59 @@ void callbackDispatcher() {
       switch (task) {
         case "step_reminder_task":
           final goalCompleted = prefs.getBool('last_step_goal_completed') ?? false;
-          // If it's a new day, or goal is not completed, we should send a reminder
-          if (savedDateId != dateId || !goalCompleted) {
-            final remaining = stepGoal - currentSteps;
-            final actualRemaining = remaining > 0 ? remaining : stepGoal;
-            
-            String body = await _generateGeminiMotivation(currentSteps, stepGoal, false) ??
-                "Don't forget your daily goal! You are $actualRemaining steps away.";
-            
-            await NotificationService().showNotification(
-              id: 888,
-              title: 'Step Goal Reminder',
-              body: body,
-            );
-            
-            final uid = FirebaseAuth.instance.currentUser?.uid;
-            if (uid != null) {
-              await FirebaseFirestore.instance.collection('users').doc(uid).collection('notifications').add({
-                'title': 'Step Goal Reminder',
-                'body': body,
-                'type': 'system',
-                'createdAt': FieldValue.serverTimestamp(),
-                'isRead': false,
-              });
+          // Only send reminders between 8 AM and 10 PM
+          if (now.hour >= 8 && now.hour <= 22) {
+            // If it's a new day, or goal is not completed, we should send a reminder
+            if (!goalCompleted) {
+              final remaining = stepGoal - currentSteps;
+              final actualRemaining = remaining > 0 ? remaining : stepGoal;
+              
+              String body = await _generateGeminiMotivation(currentSteps, stepGoal, false) ??
+                  "Don't forget your daily goal! You are $actualRemaining steps away.";
+              
+              await NotificationService().showNotification(
+                id: 888,
+                title: 'Step Goal Reminder',
+                body: body,
+              );
+              
+              final uid = FirebaseAuth.instance.currentUser?.uid;
+              if (uid != null) {
+                await FirebaseFirestore.instance.collection('users').doc(uid).collection('notifications').add({
+                  'title': 'Step Goal Reminder',
+                  'body': body,
+                  'type': 'system',
+                  'createdAt': Timestamp.now(),
+                  'isRead': false,
+                });
+              }
             }
           }
           break;
           
         case "reward_notification_task":
-          if (currentSteps > 0 && savedDateId == dateId) {
-            // Give a motivational reward message based on today's progress
-            String body = await _generateGeminiMotivation(currentSteps, stepGoal, true) ??
-                "You've taken $currentSteps steps today! Keep walking to earn more XP and coins.";
+          if (now.hour >= 8 && now.hour <= 22) {
+            if (currentSteps > 0 && savedDateId == dateId) {
+              // Give a motivational reward message based on today's progress
+              String body = await _generateGeminiMotivation(currentSteps, stepGoal, true) ??
+                  "You've taken $currentSteps steps today! Keep walking to earn more XP and coins.";
 
-            await NotificationService().showNotification(
-              id: 889,
-              title: 'Keep it up!',
-              body: body,
-            );
+              await NotificationService().showNotification(
+                id: 889,
+                title: 'Keep it up!',
+                body: body,
+              );
 
-            final uid = FirebaseAuth.instance.currentUser?.uid;
-            if (uid != null) {
-              await FirebaseFirestore.instance.collection('users').doc(uid).collection('notifications').add({
-                'title': 'Keep it up!',
-                'body': body,
-                'type': 'success',
-                'createdAt': FieldValue.serverTimestamp(),
-                'isRead': false,
-              });
+              final uid = FirebaseAuth.instance.currentUser?.uid;
+              if (uid != null) {
+                await FirebaseFirestore.instance.collection('users').doc(uid).collection('notifications').add({
+                  'title': 'Keep it up!',
+                  'body': body,
+                  'type': 'success',
+                  'createdAt': Timestamp.now(),
+                  'isRead': false,
+                });
+              }
             }
           }
           break;

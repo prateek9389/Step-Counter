@@ -1,32 +1,81 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
 import '../core/constants/firebase_constants.dart';
 import '../models/user_profile.dart';
 import '../models/leaderboard_user.dart';
 import 'auth_provider.dart';
 
-/// Converts a Firestore snapshot of UserProfile docs into ranked LeaderboardUser list.
-List<LeaderboardUser> _mapToLeaderboard(
-    QuerySnapshot snapshot, String currentUid) {
-  final users = snapshot.docs
+// ── Rank-change helpers ──────────────────────────────────────────────────────
+
+/// Loads the saved leaderboard snapshot for [scope] (e.g. 'global').
+Future<Map<String, int>> _loadSavedRanks(String scope) async {
+  final prefs = await SharedPreferences.getInstance();
+  final raw = prefs.getString('leaderboard_ranks_$scope');
+  if (raw == null) return {};
+  try {
+    final map = jsonDecode(raw) as Map<String, dynamic>;
+    return map.map((k, v) => MapEntry(k, v as int));
+  } catch (_) {
+    return {};
+  }
+}
+
+/// Saves the current ranks to SharedPreferences.
+Future<void> _saveRanks(String scope, Map<String, int> ranks) async {
+  final prefs = await SharedPreferences.getInstance();
+  await prefs.setString('leaderboard_ranks_$scope', jsonEncode(ranks));
+}
+
+/// Converts a Firestore snapshot into a ranked LeaderboardUser list,
+/// computing rank changes based on the previous snapshot persisted locally.
+Future<List<LeaderboardUser>> _mapToLeaderboardWithChange(
+    QuerySnapshot snapshot, String currentUid, String scope, {List<UserProfile>? extra}) async {
+  var users = snapshot.docs
       .map((doc) => UserProfile.fromJson(doc.data() as Map<String, dynamic>, doc.id))
       .toList();
 
-  return users.asMap().entries.map((entry) {
-    final i = entry.key;
-    final user = entry.value;
-    return LeaderboardUser(
-      rank: i + 1,
+  // Merge any extra users (e.g. self for friends/city boards)
+  if (extra != null) {
+    for (final e in extra) {
+      if (!users.any((u) => u.uid == e.uid)) {
+        users.add(e);
+      }
+    }
+  }
+
+  users.sort((a, b) => b.xp.compareTo(a.xp));
+
+  final savedRanks = await _loadSavedRanks(scope);
+  final newRanks = <String, int>{};
+  final result = <LeaderboardUser>[];
+
+  for (int i = 0; i < users.length; i++) {
+    final user = users[i];
+    final rank = i + 1;
+    newRanks[user.uid] = rank;
+    final prevRank = savedRanks[user.uid];
+    final rankChange = prevRank == null ? 0 : prevRank - rank; // positive = moved up
+
+    result.add(LeaderboardUser(
+      rank: rank,
       name: user.name.isEmpty ? 'Anonymous User' : user.name,
       xp: user.xp,
       avatarUrl: user.photoUrl,
       isCurrentUser: user.uid == currentUid,
-      rankChange: 0,
-    );
-  }).toList();
+      rankChange: rankChange,
+    ));
+  }
+
+  // Persist the new ranks so we can compute changes on next load
+  await _saveRanks(scope, newRanks);
+
+  return result;
 }
 
-/// Global leaderboard — top 50 users by XP from the entire users collection.
+// ── Global leaderboard ───────────────────────────────────────────────────────
+
 final leaderboardProvider = StreamProvider<List<LeaderboardUser>>((ref) {
   final currentUser = ref.watch(currentUserProvider);
   if (currentUser == null) return Stream.value([]);
@@ -36,21 +85,15 @@ final leaderboardProvider = StreamProvider<List<LeaderboardUser>>((ref) {
       .orderBy('xp', descending: true)
       .limit(50)
       .snapshots()
-      .map((snap) => _mapToLeaderboard(snap, currentUser.uid));
+      .asyncMap((snap) => _mapToLeaderboardWithChange(snap, currentUser.uid, 'global'));
 });
 
-/// Friends leaderboard — users who have the current user's uid in their
-/// `friends` list, plus the current user themselves, sorted by XP.
-///
-/// NOTE: This requires a `friends` field (List<String>) on each user document.
-/// Until friends are added via the app's social features, this will show only
-/// the current user so the tab is not empty.
+// ── Friends leaderboard ──────────────────────────────────────────────────────
+
 final friendsLeaderboardProvider = StreamProvider<List<LeaderboardUser>>((ref) {
   final currentUser = ref.watch(currentUserProvider);
   if (currentUser == null) return Stream.value([]);
 
-  // Fetch users where currentUser.uid appears in their friends array.
-  // Also include the current user's own profile.
   return FirebaseFirestore.instance
       .collection(FirebaseConstants.usersCollection)
       .where('friends', arrayContains: currentUser.uid)
@@ -58,58 +101,30 @@ final friendsLeaderboardProvider = StreamProvider<List<LeaderboardUser>>((ref) {
       .limit(50)
       .snapshots()
       .asyncMap((snap) async {
-    // Also fetch the current user's own document to always include them
+    // Always include the current user's own profile
     final selfDoc = await FirebaseFirestore.instance
         .collection(FirebaseConstants.usersCollection)
         .doc(currentUser.uid)
         .get();
 
-    final allDocs = [...snap.docs];
-
-    // Build user list from the query results
-    final users = allDocs
-        .map((doc) =>
-            UserProfile.fromJson(doc.data(), doc.id))
-        .toList();
-
-    // Add self from DocumentSnapshot if not already in results
-    if (selfDoc.exists &&
-        !users.any((u) => u.uid == currentUser.uid)) {
-      final selfData = selfDoc.data();
-      if (selfData != null) {
-        users.add(UserProfile.fromJson(selfData, selfDoc.id));
-      }
+    List<UserProfile> extra = [];
+    if (selfDoc.exists && selfDoc.data() != null) {
+      extra.add(UserProfile.fromJson(selfDoc.data()!, selfDoc.id));
     }
 
-    users.sort((a, b) => b.xp.compareTo(a.xp));
-
-    return users.asMap().entries.map((entry) {
-      final i = entry.key;
-      final user = entry.value;
-      return LeaderboardUser(
-        rank: i + 1,
-        name: user.name.isEmpty ? 'Anonymous User' : user.name,
-        xp: user.xp,
-        avatarUrl: user.photoUrl,
-        isCurrentUser: user.uid == currentUser.uid,
-        rankChange: 0,
-      );
-    }).toList();
+    return _mapToLeaderboardWithChange(snap, currentUser.uid, 'friends', extra: extra);
   });
 });
 
-/// City leaderboard — users in the same city as the current user, sorted by XP.
-/// Requires a `city` field on user documents (set during profile setup).
-/// Falls back to the global list if the current user has no city set.
-final cityLeaderboardProvider =
-    StreamProvider<List<LeaderboardUser>>((ref) async* {
+// ── City leaderboard ─────────────────────────────────────────────────────────
+
+final cityLeaderboardProvider = StreamProvider<List<LeaderboardUser>>((ref) async* {
   final currentUser = ref.watch(currentUserProvider);
   if (currentUser == null) {
     yield [];
     return;
   }
 
-  // Fetch current user's city
   final selfDoc = await FirebaseFirestore.instance
       .collection(FirebaseConstants.usersCollection)
       .doc(currentUser.uid)
@@ -118,10 +133,9 @@ final cityLeaderboardProvider =
   final city = (selfDoc.data()?['city'] as String?) ?? '';
 
   if (city.isEmpty) {
-    // No city set — show a message by returning just the current user
+    // No city set — show just the current user
     final profile = selfDoc.exists
-        ? UserProfile.fromJson(
-            selfDoc.data() as Map<String, dynamic>, selfDoc.id)
+        ? UserProfile.fromJson(selfDoc.data() as Map<String, dynamic>, selfDoc.id)
         : null;
     if (profile != null) {
       yield [
@@ -140,12 +154,11 @@ final cityLeaderboardProvider =
     return;
   }
 
-  // Stream users with the same city
   yield* FirebaseFirestore.instance
       .collection(FirebaseConstants.usersCollection)
       .where('city', isEqualTo: city)
       .orderBy('xp', descending: true)
       .limit(50)
       .snapshots()
-      .map((snap) => _mapToLeaderboard(snap, currentUser.uid));
+      .asyncMap((snap) => _mapToLeaderboardWithChange(snap, currentUser.uid, 'city'));
 });

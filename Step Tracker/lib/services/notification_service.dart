@@ -1,5 +1,4 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:flutter/material.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -63,5 +62,14 @@ class NotificationService {
       body: body,
       notificationDetails: platformChannelSpecifics,
     );
+  }
+
+  /// Convenience wrapper — generates a unique notification ID automatically.
+  Future<void> showImmediateNotification({
+    required String title,
+    required String body,
+  }) async {
+    final id = DateTime.now().millisecondsSinceEpoch % 100000;
+    await showNotification(id: id, title: title, body: body);
   }
 }

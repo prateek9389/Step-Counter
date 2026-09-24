@@ -76,5 +76,9 @@
 	<array>
 		<string>location</string>
 	</array>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>StrideAI requires speech recognition to allow you to talk to the AI Coach.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>StrideAI requires microphone access to record your voice for the AI Coach.</string>
 </dict>
 </plist>

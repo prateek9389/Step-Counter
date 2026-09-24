@@ -6,6 +6,21 @@ import '../../theme/app_colors.dart';
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
+  String _formatTime(DateTime time) {
+    final now = DateTime.now();
+    final isToday = now.year == time.year && now.month == time.month && now.day == time.day;
+    final isYesterday = now.subtract(const Duration(days: 1)).day == time.day && now.subtract(const Duration(days: 1)).month == time.month && now.subtract(const Duration(days: 1)).year == time.year;
+    
+    final hour = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+    final ampm = time.hour >= 12 ? 'PM' : 'AM';
+    final minute = time.minute.toString().padLeft(2, '0');
+    final timeString = '$hour:$minute $ampm';
+
+    if (isToday) return 'Today, $timeString';
+    if (isYesterday) return 'Yesterday, $timeString';
+    return '${time.day}/${time.month}/${time.year}, $timeString';
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationState = ref.watch(notificationProvider);
@@ -67,13 +82,28 @@ class NotificationsScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              notif.title,
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
-                                color: isDark ? Colors.white : Colors.black87,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    notif.title,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 15,
+                                      color: isDark ? Colors.white : Colors.black87,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  _formatTime(notif.createdAt),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: isDark ? Colors.white54 : Colors.black38,
+                                  ),
+                                ),
+                              ],
                             ),
                             const SizedBox(height: 6),
                             Text(

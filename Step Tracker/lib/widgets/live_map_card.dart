@@ -150,9 +150,7 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
         ? pathPoints.last
         : _currentPosition;
 
-    final tileUrl = isDark
-        ? 'https://a.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png'
-        : 'https://a.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png';
+    final tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
     // Build custom markers
     final List<Marker> markers = [];

@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pedometer/pedometer.dart';
+import '../services/reward_service.dart';
+import '../providers/challenge_provider.dart';
 
 final stepProvider = StateNotifierProvider<StepNotifier, StepState>((ref) {
   return StepNotifier();
@@ -81,6 +83,7 @@ int _computeActiveMinutes(int steps) {
 class StepNotifier extends StateNotifier<StepState> {
   StreamSubscription<User?>? _authSubscription;
   StreamSubscription<QuerySnapshot>? _weeklySubscription;
+  String _lastDateStr = DateTime.now().toString().substring(0, 10);
 
   StepNotifier()
       : super(
@@ -135,6 +138,7 @@ class StepNotifier extends StateNotifier<StepState> {
   /// Load today's stat from Firestore and reflect it in state.
   void _loadFromFirestore(String uid) {
     final todayStr = DateTime.now().toString().substring(0, 10);
+    _lastDateStr = todayStr;
     
     // Save pedometer baseline if not already saved for today
     _initPedometerBaseline(todayStr);
@@ -213,6 +217,19 @@ class StepNotifier extends StateNotifier<StepState> {
   }
 
   void setSteps(int steps) {
+    final todayStr = DateTime.now().toString().substring(0, 10);
+    if (_lastDateStr != todayStr) {
+      _lastDateStr = todayStr;
+      state = state.copyWith(
+        todaySteps: 0,
+        todayDistanceKm: 0.0,
+        todayCalories: 0,
+        activeMinutes: 0,
+        hourlySteps: {},
+        walkingStatus: 'Inactive',
+      );
+    }
+
     final distance = double.parse((steps * 0.00075).toStringAsFixed(2));
     final calories = (steps * 0.042).toInt();
     final activeMinutes = _computeActiveMinutes(steps);
@@ -230,6 +247,19 @@ class StepNotifier extends StateNotifier<StepState> {
   }
 
   void incrementSteps(int count) {
+    final todayStr = DateTime.now().toString().substring(0, 10);
+    if (_lastDateStr != todayStr) {
+      _lastDateStr = todayStr;
+      state = state.copyWith(
+        todaySteps: 0,
+        todayDistanceKm: 0.0,
+        todayCalories: 0,
+        activeMinutes: 0,
+        hourlySteps: {},
+        walkingStatus: 'Inactive',
+      );
+    }
+
     final steps = state.todaySteps + count;
     final distance = double.parse((steps * 0.00075).toStringAsFixed(2));
     final calories = (steps * 0.042).toInt();
@@ -299,6 +329,24 @@ class StepNotifier extends StateNotifier<StepState> {
         // Also persist to SharedPreferences for background notification tasks
         _persistToSharedPreferences(
             todayStr, steps, dailyGoal, goalCompleted);
+
+        // Fire daily goal completion reward (only once per day)
+        if (goalCompleted) {
+          RewardService().checkDailyGoalCompleted(
+            uid: currentUser.uid,
+            steps: steps,
+            dailyGoal: dailyGoal,
+            todayStr: todayStr,
+          );
+        }
+
+        // Auto-sync joined challenge progress
+        syncChallengeProgress(
+          uid: currentUser.uid,
+          todaySteps: steps,
+          todayDistanceKm: distance,
+          currentStreak: state.currentStreak,
+        );
       }).catchError((e) {
         // ignore
       });

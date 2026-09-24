@@ -44,9 +44,9 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
         .snapshots()
         .listen((snapshot) {
       
-      // Keep a max of 10 notifications
-      if (snapshot.docs.length > 10) {
-        final docsToDelete = snapshot.docs.sublist(10);
+      // Keep a max of 4 notifications
+      if (snapshot.docs.length > 4) {
+        final docsToDelete = snapshot.docs.sublist(4);
         final batch = _firestore.batch();
         for (var doc in docsToDelete) {
           batch.delete(doc.reference);
@@ -55,7 +55,7 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
       }
 
       final notifications = snapshot.docs
-          .take(10)
+          .take(4)
           .map((doc) => AppNotification.fromJson(doc.data(), doc.id))
           .toList();
 

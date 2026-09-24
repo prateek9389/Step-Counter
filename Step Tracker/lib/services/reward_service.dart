@@ -2,19 +2,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/user_profile.dart';
 import '../models/walk_session.dart';
 import '../models/daily_stat.dart';
-import '../models/challenge.dart';
-import '../models/user_challenge.dart';
 import '../models/badge.dart';
 import '../models/reward_history.dart';
 import '../repositories/reward_repository.dart';
-import '../repositories/challenge_repository.dart';
 import '../repositories/achievement_repository.dart';
 import '../core/constants/firebase_constants.dart';
 import '../services/notification_service.dart';
 
 class RewardService {
   final RewardRepository _rewardRepo = RewardRepository();
-  final ChallengeRepository _challengeRepo = ChallengeRepository();
   final AchievementRepository _achievementRepo = AchievementRepository();
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
@@ -37,7 +33,7 @@ class RewardService {
       'title': title,
       'body': body,
       'type': type,
-      'createdAt': FieldValue.serverTimestamp(),
+      'createdAt': Timestamp.now(),
       'isRead': false,
     };
     if (batch != null) {
@@ -390,6 +386,73 @@ class RewardService {
 
     await batch.commit();
     _checkLevelUp(uid, profile.level, newLevel);
+  }
+
+  /// Called from StepNotifier when daily goal is first hit via ambient tracking.
+  /// Fires a notification and grants a small bonus — only once per day.
+  Future<void> checkDailyGoalCompleted({
+    required String uid,
+    required int steps,
+    required int dailyGoal,
+    required String todayStr,
+  }) async {
+    if (steps < dailyGoal) return;
+
+    // Guard: only fire once per day using a Firestore flag on the daily_stat doc
+    final statRef = _db
+        .collection(FirebaseConstants.usersCollection)
+        .doc(uid)
+        .collection(FirebaseConstants.dailyStatsCollection)
+        .doc(todayStr);
+
+    final statDoc = await statRef.get();
+    final data = statDoc.data();
+    if (data == null) return;
+
+    // Already awarded today
+    if (data['goalCompletionAwarded'] == true) return;
+
+    const int bonusCoins = 25;
+    const int bonusXp = 50;
+
+    final batch = _db.batch();
+
+    // Mark the award so it only fires once
+    batch.update(statRef, {'goalCompletionAwarded': true});
+
+    // Update profile coins/XP
+    final profileRef = _db.collection(FirebaseConstants.usersCollection).doc(uid);
+    final profileSnap = await profileRef.get();
+    final oldXp = (profileSnap.data()?['xp'] as int?) ?? 0;
+    final oldLevel = calculateLevel(oldXp);
+    final newXp = oldXp + bonusXp;
+    final newLevel = calculateLevel(newXp);
+
+    batch.update(profileRef, {
+      'coins': FieldValue.increment(bonusCoins),
+      'xp': FieldValue.increment(bonusXp),
+      'level': newLevel,
+    });
+
+    // Save notification to Firestore
+    _saveNotification(
+      uid,
+      '🎯 Daily Goal Reached!',
+      'Amazing! You hit your $dailyGoal step goal today! +$bonusCoins Coins, +$bonusXp XP',
+      type: 'success',
+      batch: batch,
+    );
+
+    await batch.commit();
+
+    // Check level-up
+    _checkLevelUp(uid, oldLevel, newLevel);
+
+    // Also trigger a local device notification
+    await NotificationService().showImmediateNotification(
+      title: '🎯 Daily Goal Reached!',
+      body: 'You hit your $dailyGoal step goal today! +$bonusCoins Coins, +$bonusXp XP',
+    );
   }
 
   Future<void> purchaseReward(String uid, int currentCoins, int cost, String rewardTitle) async {
