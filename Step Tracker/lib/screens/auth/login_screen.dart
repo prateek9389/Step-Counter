@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import '../../theme/app_colors.dart';
-import '../../widgets/custom_button.dart';
-import '../../widgets/glass_card.dart';
+import '../../theme/step_tracker_theme.dart';
+import '../../widgets/home/step_tracker_logo_icon.dart';
 import '../../providers/auth_provider.dart';
 
+/// Welcome Back (Login) Screen styled with the StepTracker Home Page design theme:
+/// Soft light cyan-to-white background gradient (#F4FAFD to #FFFFFF),
+/// crisp white cards with diffused shadows and 24px radius,
+/// brand sneaker logo with dual-tone "StepTracker",
+/// and energetic teal/cyan gradient primary buttons.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -54,21 +58,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final result = await ref.read(firebaseAuthServiceProvider).signInWithGoogle();
+      if (!mounted) return;
+      if (result == null) {
+        setState(() => _isLoading = false);
+        return;
+      }
+      setState(() => _isLoading = false);
+      Navigator.of(context).pushReplacementNamed('/permissions');
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Google Sign-In failed: ${e.toString()}'),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : StepTrackerColors.backgroundLightTop,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: isDark ? AppColors.darkBgGradient : const LinearGradient(
-            colors: [Color(0xFFE2E8F0), Color(0xFFF8FAFC)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: isDark ? null : StepTrackerTheme.pageBackgroundGradient,
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -76,42 +101,152 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SizedBox(height: 40),
-                // Heading
+                const SizedBox(height: 16),
+
+                // ── 1. Top Brand Header: Logo + Dual-tone StepTracker ─────────
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    const StepTrackerLogoIcon(
+                      width: 34,
+                      height: 34,
+                      borderRadius: 9,
+                    ),
+                    const SizedBox(width: 10),
+                    RichText(
+                      text: const TextSpan(
+                        children: [
+                          TextSpan(
+                            text: 'Step',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Outfit',
+                              color: StepTrackerColors.textPrimary,
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'Tracker',
+                            style: TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w800,
+                              fontFamily: 'Outfit',
+                              color: Color(0xFF0F766E),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 32),
+
+                // ── 2. Welcome Back Heading ──────────────────────────────────
                 Text(
                   'Welcome Back!',
-                  style: theme.textTheme.displayMedium?.copyWith(
+                  style: TextStyle(
                     fontFamily: 'Outfit',
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 30,
+                    letterSpacing: -0.5,
+                    color: isDark ? Colors.white : StepTrackerColors.textPrimary,
                   ),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Log in to resume tracking your step analytics.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: 36),
 
-                // Form Container
-                Form(
-                  key: _formKey,
-                  child: GlassCard(
-                    padding: const EdgeInsets.all(24.0),
+                const SizedBox(height: 32),
+
+                // ── 3. Form Card (Crisp White, 24px Radius, Diffused Shadow) ─
+                Container(
+                  padding: const EdgeInsets.all(24.0),
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : StepTrackerColors.cardSurface,
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(
+                      color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                      width: 1.0,
+                    ),
+                    boxShadow: isDark
+                        ? [
+                            BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.3),
+                              blurRadius: 18,
+                              offset: const Offset(0, 6),
+                            ),
+                          ]
+                        : StepTrackerColors.softCardShadow,
+                  ),
+                  child: Form(
+                    key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        // Email field
+                        // Email Field
                         TextFormField(
                           controller: _emailController,
-                          style: TextStyle(color: isDark ? AppColors.textDark : AppColors.textLight),
-                          decoration: const InputDecoration(
-                            hintText: 'Enter your email',
-                            labelText: 'Email Address',
-                            prefixIcon: Icon(Icons.email_outlined, color: AppColors.textMutedDark),
+                          style: TextStyle(
+                            color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                            fontSize: 15,
                           ),
                           keyboardType: TextInputType.emailAddress,
+                          decoration: InputDecoration(
+                            labelText: 'Email Address',
+                            hintText: 'Enter your email',
+                            prefixIcon: const Icon(
+                              Icons.email_outlined,
+                              color: Color(0xFF0F766E),
+                              size: 21,
+                            ),
+                            filled: true,
+                            fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFD),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            labelStyle: TextStyle(
+                              color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF0F766E),
+                                width: 1.8,
+                              ),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(color: Color(0xFFEF4444)),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.8),
+                            ),
+                          ),
                           validator: (value) {
                             if (value == null || value.isEmpty) {
                               return 'Please enter your email';
@@ -122,27 +257,77 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             return null;
                           },
                         ),
+
                         const SizedBox(height: 20),
 
-                        // Password field
+                        // Password Field
                         TextFormField(
                           controller: _passwordController,
-                          style: TextStyle(color: isDark ? AppColors.textDark : AppColors.textLight),
                           obscureText: _obscurePassword,
+                          style: TextStyle(
+                            color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                            fontSize: 15,
+                          ),
                           decoration: InputDecoration(
-                            hintText: 'Enter your password',
                             labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline, color: AppColors.textMutedDark),
+                            hintText: 'Enter your password',
+                            prefixIcon: const Icon(
+                              Icons.lock_outline_rounded,
+                              color: Color(0xFF0F766E),
+                              size: 21,
+                            ),
                             suffixIcon: IconButton(
                               icon: Icon(
-                                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-                                color: AppColors.textMutedDark,
+                                _obscurePassword
+                                    ? Icons.visibility_off_outlined
+                                    : Icons.visibility_outlined,
+                                color: const Color(0xFF94A3B8),
+                                size: 21,
                               ),
                               onPressed: () {
                                 setState(() {
                                   _obscurePassword = !_obscurePassword;
                                 });
                               },
+                            ),
+                            filled: true,
+                            fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFD),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                            labelStyle: TextStyle(
+                              color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                            hintStyle: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                color: Color(0xFF0F766E),
+                                width: 1.8,
+                              ),
+                            ),
+                            errorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(color: Color(0xFFEF4444)),
+                            ),
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.8),
                             ),
                           ),
                           validator: (value) {
@@ -156,25 +341,76 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           },
                         ),
 
-                        // Forgot Password
+                        // Forgot Password Link
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton(
                             onPressed: () {},
                             child: const Text(
                               'Forgot Password?',
-                              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                              style: TextStyle(
+                                color: Color(0xFF0F766E),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13.5,
+                              ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 16),
 
-                        // Login Button
-                        CustomButton(
-                          text: 'Log In',
-                          onPressed: _handleLogin,
-                          isLoading: _isLoading,
-                          type: ButtonType.primary,
+                        const SizedBox(height: 12),
+
+                        // Primary Action Button (Gradient Teal/Cyan with Glow)
+                        SizedBox(
+                          width: double.infinity,
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: _isLoading ? null : _handleLogin,
+                            style: ElevatedButton.styleFrom(
+                              elevation: 0,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              shadowColor: Colors.transparent,
+                              backgroundColor: Colors.transparent,
+                            ),
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF00C9A7),
+                                    Color(0xFF0EA5E9),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: StepTrackerColors.buttonGlowShadow,
+                              ),
+                              child: Container(
+                                alignment: Alignment.center,
+                                child: _isLoading
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2.5,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Log In',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                          fontFamily: 'Outfit',
+                                          letterSpacing: 0.5,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -183,70 +419,65 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 const SizedBox(height: 28),
 
-                // Divider
+                // ── 4. Subtle Divider ─────────────────────────────────────────
                 Row(
                   children: [
                     Expanded(
-                        child: Divider(
-                            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1), thickness: 1)),
+                      child: Divider(
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                        thickness: 1,
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16.0),
                       child: Text(
                         'Or continue with',
-                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 12),
+                        style: TextStyle(
+                          color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textMuted,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
                       ),
                     ),
                     Expanded(
-                        child: Divider(
-                            color: isDark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1), thickness: 1)),
+                      child: Divider(
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                        thickness: 1,
+                      ),
+                    ),
                   ],
                 ),
-                const SizedBox(height: 20),
 
-                // Google Sign-In Button
+                const SizedBox(height: 22),
+
+                // ── 5. Google Sign-In Card ────────────────────────────────────
                 _GoogleSignInButton(
                   isLoading: _isLoading,
-                  onTap: () async {
-                    setState(() => _isLoading = true);
-                    try {
-                      final result = await ref.read(firebaseAuthServiceProvider).signInWithGoogle();
-                      if (result == null) {
-                        // User cancelled
-                        if (mounted) setState(() => _isLoading = false);
-                        return;
-                      }
-                      if (mounted) {
-                        setState(() => _isLoading = false);
-                        Navigator.of(context).pushReplacementNamed('/permissions');
-                      }
-                    } catch (e) {
-                      if (mounted) {
-                        setState(() => _isLoading = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Google Sign-In failed: ${e.toString()}'),
-                            backgroundColor: AppColors.danger,
-                          ),
-                        );
-                      }
-                    }
-                  },
+                  onTap: _handleGoogleSignIn,
                 ),
+
                 const SizedBox(height: 36),
 
-                // Navigate to Signup
+                // ── 6. Bottom Navigation to Signup ────────────────────────────
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       "Don't have an account?",
-                      style: theme.textTheme.bodyMedium,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                      ),
                     ),
                     TextButton(
                       onPressed: () => Navigator.of(context).pushNamed('/signup'),
                       child: const Text(
                         'Sign Up',
-                        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                        style: TextStyle(
+                          color: Color(0xFF0F766E),
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ],
@@ -259,6 +490,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 }
+
 class _GoogleSignInButton extends StatelessWidget {
   final bool isLoading;
   final VoidCallback onTap;
@@ -273,33 +505,38 @@ class _GoogleSignInButton extends StatelessWidget {
       onTap: isLoading ? null : onTap,
       child: Container(
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        height: 52,
         decoration: BoxDecoration(
-          color: isDark ? const Color(0xFF161E2E) : Colors.white,
+          color: isDark ? const Color(0xFF1E293B) : Colors.white,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: isDark ? const Color(0x33FFFFFF) : const Color(0xFFCBD5E1),
-            width: 1.5,
+            color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+            width: 1.2,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 8,
-              offset: const Offset(0, 2),
+              color: const Color(0xFF0F172A).withValues(alpha: 0.03),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Google 'G' logo using coloured text
-            const Text(
-              'G',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF4285F4),
-                fontFamily: 'sans-serif',
+            // Google 'G' icon representation
+            Container(
+              width: 24,
+              height: 24,
+              alignment: Alignment.center,
+              child: const Text(
+                'G',
+                style: TextStyle(
+                  fontSize: 19,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF4285F4),
+                  fontFamily: 'sans-serif',
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -308,7 +545,7 @@ class _GoogleSignInButton extends StatelessWidget {
               style: TextStyle(
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
-                color: isDark ? Colors.white : const Color(0xFF1A202C),
+                color: isDark ? Colors.white : StepTrackerColors.textPrimary,
               ),
             ),
           ],

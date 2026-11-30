@@ -16,5 +16,9 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     }
   }
 
+  void setThemeMode(ThemeMode mode) {
+    state = mode;
+  }
+
   bool get isDarkMode => state == ThemeMode.dark;
 }

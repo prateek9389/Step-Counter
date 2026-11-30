@@ -1,19 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:image_picker/image_picker.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter/foundation.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-import 'dart:convert';
-import 'dart:io';
-import '../../theme/app_colors.dart';
-import '../../widgets/custom_button.dart';
-import '../../widgets/glass_card.dart';
+import '../../theme/step_tracker_theme.dart';
+import '../../widgets/home/step_tracker_logo_icon.dart';
 import '../../providers/profile_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user_profile.dart';
 
+/// Personal Info Screen styled with the StepTracker Home Page theme
+/// and the exact KPI colors of Calories (orange), Distance (blue),
+/// and Active Time (green).
+/// Designed as a compact, non-scrollable single-page layout that fits
+/// cleanly on all phone screens without vertical overflow.
 class ProfileSetupScreen extends ConsumerStatefulWidget {
   const ProfileSetupScreen({super.key});
 
@@ -30,12 +28,17 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   double _dailyGoal = 10000.0;
   double _stepLength = 72.0;
   String? _customAvatarUrl;
-  bool _isUploadingAvatar = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
     super.initState();
-    final profile = ref.read(profileStreamProvider).value;
+    String defaultName = '';
+    try {
+      defaultName = FirebaseAuth.instance.currentUser?.displayName ?? '';
+    } catch (_) {}
+
+    final profile = ref.read(profileStreamProvider).asData?.value;
     if (profile != null) {
       _nameController = TextEditingController(text: profile.name);
       _selectedGender = profile.gender;
@@ -44,12 +47,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       _weight = profile.weight;
       _dailyGoal = profile.dailyGoal.toDouble();
       _stepLength = profile.stepLength;
-      
+
       if (profile.photoUrl.isNotEmpty) {
         _customAvatarUrl = profile.photoUrl;
       }
     } else {
-      _nameController = TextEditingController(text: FirebaseAuth.instance.currentUser?.displayName ?? '');
+      _nameController = TextEditingController(text: defaultName);
     }
   }
 
@@ -59,90 +62,89 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     super.dispose();
   }
 
-  Future<void> _pickAndUploadImage() async {
-    final picker = ImagePicker();
-    try {
-      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-      if (image == null) return;
-      
-      setState(() => _isUploadingAvatar = true);
-
-      String baseUrl = dotenv.env['API_BASE_URL'] ?? 'http://127.0.0.1:5000';
-      if (!kIsWeb && Platform.isAndroid && baseUrl.contains('localhost')) {
-        baseUrl = baseUrl.replaceAll('localhost', '10.0.2.2');
-      } else if (!kIsWeb && Platform.isAndroid && baseUrl.contains('127.0.0.1')) {
-        baseUrl = baseUrl.replaceAll('127.0.0.1', '10.0.2.2');
-      }
-      final uri = Uri.parse('$baseUrl/api/upload');
-      final request = http.MultipartRequest('POST', uri);
-      
-      if (kIsWeb) {
-        final bytes = await image.readAsBytes();
-        request.files.add(http.MultipartFile.fromBytes('avatar', bytes, filename: image.name));
-      } else {
-        request.files.add(await http.MultipartFile.fromPath('avatar', image.path));
-      }
-
-      final response = await request.send();
-      if (response.statusCode == 200) {
-        final responseData = await response.stream.bytesToString();
-        final data = json.decode(responseData);
-        setState(() {
-          _customAvatarUrl = data['url'];
-        });
-        
-        // Auto-save the profile picture to Firestore immediately
-        final existingProfile = ref.read(profileStreamProvider).value;
-        if (existingProfile != null && _customAvatarUrl != null) {
-          await ref.read(profileRepositoryProvider).saveProfile(
-            existingProfile.copyWith(photoUrl: _customAvatarUrl)
-          );
-        }
-      } else {
-        throw Exception('Failed to upload image');
-      }
-
-      if (mounted) {
-        setState(() => _isUploadingAvatar = false);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _isUploadingAvatar = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Upload failed. Check backend connection.'),
-            backgroundColor: AppColors.danger,
-          ),
-        );
-      }
-    }
-  }
-
   Future<void> _showManualInputDialog({
     required String title,
     required num currentValue,
     required num min,
     required num max,
+    required Color accentColor,
     required Function(num) onSave,
     bool isInt = false,
   }) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final controller = TextEditingController(
-        text: isInt ? currentValue.toInt().toString() : currentValue.toStringAsFixed(1));
+      text: isInt ? currentValue.toInt().toString() : currentValue.toStringAsFixed(1),
+    );
+
     await showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: Text('Enter $title'),
-          content: TextField(
-            controller: controller,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: InputDecoration(
-              hintText: 'Between $min and $max',
+          backgroundColor: isDark ? const Color(0xFF1E293B) : Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Enter $title',
+            style: TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.bold,
+              fontSize: 18,
+              color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+            ),
+          ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: controller,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  autofocus: true,
+                  style: TextStyle(
+                    fontSize: 16,
+                    color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                  ),
+                  decoration: InputDecoration(
+                    isDense: true,
+                    hintText: 'Between $min and $max',
+                    hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
+                    filled: true,
+                    fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFD),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(
+                        color: isDark ? const Color(0xFF334155) : const Color(0xFFCBD5E1),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: accentColor, width: 1.8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Allowed range: $min - $max',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
             TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(
+                'Cancel',
+                style: TextStyle(
+                  color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                ),
+              ),
+            ),
+            ElevatedButton(
               onPressed: () {
                 final val = num.tryParse(controller.text);
                 if (val != null && val >= min && val <= max) {
@@ -150,10 +152,18 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                   Navigator.pop(context);
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Please enter a valid number between $min and $max'), backgroundColor: AppColors.danger),
+                    SnackBar(
+                      content: Text('Please enter a valid number between $min and $max'),
+                      backgroundColor: const Color(0xFFEF4444),
+                    ),
                   );
                 }
               },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: accentColor,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
               child: const Text('Save'),
             ),
           ],
@@ -163,9 +173,12 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
   }
 
   Future<void> _saveProfile() async {
-    if (_nameController.text.isEmpty) {
+    if (_nameController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your name'), backgroundColor: AppColors.danger),
+        const SnackBar(
+          content: Text('Please enter your name'),
+          backgroundColor: Color(0xFFEF4444),
+        ),
       );
       return;
     }
@@ -173,405 +186,809 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
     final user = ref.read(currentUserProvider);
     if (user == null) return;
 
-    final existingProfile = ref.read(profileStreamProvider).value;
+    setState(() => _isSaving = true);
 
-    final newProfile = existingProfile != null
-        ? existingProfile.copyWith(
-            name: _nameController.text,
-            photoUrl: _customAvatarUrl ?? '',
-            height: double.parse(_height.toStringAsFixed(1)),
-            weight: double.parse(_weight.toStringAsFixed(1)),
-            age: _age,
-            gender: _selectedGender,
-            dailyGoal: _dailyGoal.toInt(),
-            stepLength: double.parse(_stepLength.toStringAsFixed(1)),
-            lastLogin: DateTime.now(),
-          )
-        : UserProfile(
-            uid: user.uid,
-            name: _nameController.text,
-            email: user.email ?? '',
-            photoUrl: _customAvatarUrl ?? '',
-            height: double.parse(_height.toStringAsFixed(1)),
-            weight: double.parse(_weight.toStringAsFixed(1)),
-            age: _age,
-            gender: _selectedGender,
-            dailyGoal: _dailyGoal.toInt(),
-            stepLength: double.parse(_stepLength.toStringAsFixed(1)),
-            createdAt: DateTime.now(),
-            lastLogin: DateTime.now(),
-          );
+    try {
+      final existingProfile = ref.read(profileStreamProvider).asData?.value;
 
-    await ref.read(profileRepositoryProvider).saveProfile(newProfile);
+      final newProfile = existingProfile != null
+          ? existingProfile.copyWith(
+              name: _nameController.text.trim(),
+              photoUrl: _customAvatarUrl ?? '',
+              height: double.parse(_height.toStringAsFixed(1)),
+              weight: double.parse(_weight.toStringAsFixed(1)),
+              age: _age,
+              gender: _selectedGender,
+              dailyGoal: _dailyGoal.toInt(),
+              stepLength: double.parse(_stepLength.toStringAsFixed(1)),
+              lastLogin: DateTime.now(),
+            )
+          : UserProfile(
+              uid: user.uid,
+              name: _nameController.text.trim(),
+              email: user.email ?? '',
+              photoUrl: _customAvatarUrl ?? '',
+              height: double.parse(_height.toStringAsFixed(1)),
+              weight: double.parse(_weight.toStringAsFixed(1)),
+              age: _age,
+              gender: _selectedGender,
+              dailyGoal: _dailyGoal.toInt(),
+              stepLength: double.parse(_stepLength.toStringAsFixed(1)),
+              createdAt: DateTime.now(),
+              lastLogin: DateTime.now(),
+            );
 
-    if (mounted) {
-      Navigator.of(context).pushReplacementNamed('/dashboard');
+      await ref.read(profileRepositoryProvider).saveProfile(newProfile);
+
+      if (mounted) {
+        setState(() => _isSaving = false);
+        Navigator.of(context).pushReplacementNamed('/dashboard');
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSaving = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to save profile: $e'),
+            backgroundColor: const Color(0xFFEF4444),
+          ),
+        );
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    String? userEmail;
+    try {
+      userEmail = FirebaseAuth.instance.currentUser?.email;
+    } catch (_) {}
 
     return Scaffold(
+      resizeToAvoidBottomInset: true,
+      backgroundColor: isDark
+          ? const Color(0xFF0F172A)
+          : StepTrackerColors.backgroundLightTop,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: isDark ? AppColors.darkBgGradient : const LinearGradient(
-            colors: [Color(0xFFE2E8F0), Color(0xFFF8FAFC)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          gradient: isDark ? null : StepTrackerTheme.pageBackgroundGradient,
         ),
         child: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24.0, 4.0, 24.0, 24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Personal Info',
-                        style: theme.textTheme.headlineLarge?.copyWith(
-                          fontFamily: 'Outfit',
-                          fontWeight: FontWeight.bold,
-                          fontSize: 28,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Customize your physical telemetry so StrideAI can estimate step lengths and calories accurately.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 12,
-                          color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final availableHeight = constraints.maxHeight;
 
-                      // Large Interactive Profile Image Preview
-                      Center(
-                        child: Stack(
+              // Proportional spacing calculation based on viewport height.
+              // Baseline is ~480dp. On taller devices (640dp to 932dp),
+              // extra space is smoothly distributed so the content fills the complete page.
+              final extraSpace = (availableHeight - 480.0).clamp(0.0, 360.0);
+
+              final horizontalPadding = extraSpace > 100 ? 20.0 : 16.0;
+              final verticalPadding = 8.0 + extraSpace * 0.015;
+
+              final gapHeaderToTitle = 6.0 + extraSpace * 0.03;
+              final gapTitleToIdentity = 8.0 + extraSpace * 0.075;
+              final gapIdentityToMetrics = 8.0 + extraSpace * 0.075;
+              final gapMetricsToButton = 10.0 + extraSpace * 0.13;
+
+              final identityPaddingV = 8.0 + extraSpace * 0.02;
+              final metricsPaddingV = 8.0 + extraSpace * 0.025;
+              final sliderPaddingV = 2.0 + extraSpace * 0.012;
+              final sliderHeight = 18.0 + extraSpace * 0.02;
+              final nameFieldHeight = 38.0 + extraSpace * 0.025;
+              final genderPillHeight = 28.0 + extraSpace * 0.02;
+              final buttonHeight = 44.0 + extraSpace * 0.025;
+              final iconSize = 13.0 + extraSpace * 0.008;
+              final titleFontSize = 22.0 + extraSpace * 0.01;
+
+              return SingleChildScrollView(
+                physics: const ClampingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: availableHeight,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: horizontalPadding,
+                      vertical: verticalPadding,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        // ── 1. Top Brand Header ────────────────────────
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Container(
-                              padding: const EdgeInsets.all(4),
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: AppColors.neonAccentGradient,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: isDark ? AppColors.backgroundDark : Colors.white,
-                                ),
-                                child: InkWell(
-                                  onTap: _isUploadingAvatar ? null : _pickAndUploadImage,
-                                  borderRadius: BorderRadius.circular(50),
-                                  child: CircleAvatar(
-                                    radius: 46,
-                                    backgroundColor: AppColors.primary.withOpacity(0.12),
-                                    child: _isUploadingAvatar
-                                        ? const CircularProgressIndicator(color: AppColors.primary)
-                                        : (_customAvatarUrl != null
-                                            ? ClipRRect(
-                                                borderRadius: BorderRadius.circular(46),
-                                                child: _customAvatarUrl!.startsWith('http')
-                                                    ? Image.network(
-                                                        _customAvatarUrl!,
-                                                        width: 92,
-                                                        height: 92,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (ctx, err, st) => const Icon(
-                                                          Icons.person_rounded,
-                                                          size: 54,
-                                                          color: AppColors.primary,
-                                                        ),
-                                                      )
-                                                    : Image.file(
-                                                        File(_customAvatarUrl!),
-                                                        width: 92,
-                                                        height: 92,
-                                                        fit: BoxFit.cover,
-                                                        errorBuilder: (ctx, err, st) => const Icon(
-                                                          Icons.person_rounded,
-                                                          size: 54,
-                                                          color: AppColors.primary,
-                                                        ),
-                                                      ),
-                                              )
-                                            : const Icon(
-                                                Icons.person_rounded,
-                                                size: 54,
-                                                color: AppColors.primary,
-                                              )),
+                            Flexible(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  StepTrackerLogoIcon(
+                                    width: 26 + extraSpace * 0.015,
+                                    height: 26 + extraSpace * 0.015,
+                                    borderRadius: 7.5,
                                   ),
-                                ),
-                              ),
-                            ),
-                            Positioned(
-                              bottom: 0,
-                              right: 0,
-                              child: GestureDetector(
-                                onTap: _isUploadingAvatar ? null : _pickAndUploadImage,
-                                child: Container(
-                                  padding: const EdgeInsets.all(8),
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.primary,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(
-                                    Icons.camera_alt_rounded,
-                                    size: 18,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-
-
-                      // Input Fields Card
-                      GlassCard(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            // Email Display (Read-Only)
-                            if (FirebaseAuth.instance.currentUser?.email != null) ...[
-                              TextField(
-                                controller: TextEditingController(text: FirebaseAuth.instance.currentUser!.email),
-                                readOnly: true,
-                                style: TextStyle(color: isDark ? Colors.white60 : Colors.black54),
-                                decoration: const InputDecoration(
-                                  labelText: 'Email Address (Google Account)',
-                                  prefixIcon: Icon(Icons.email_rounded, color: AppColors.textMutedDark),
-                                  enabled: false,
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
-                            // Full Name Input
-                            TextField(
-                              controller: _nameController,
-                              style: TextStyle(color: isDark ? Colors.white : AppColors.textLight),
-                              decoration: const InputDecoration(
-                                labelText: 'Your Display Name',
-                                prefixIcon: Icon(Icons.person, color: AppColors.textMutedDark),
-                              ),
-                            ),
-                            const SizedBox(height: 16),
-
-                            // Gender Chips
-                            Text(
-                              'Gender',
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 13,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: ['Male', 'Female', 'Other'].map((gender) {
-                                final isSelected = _selectedGender == gender;
-                                return Expanded(
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                                    child: ChoiceChip(
-                                      showCheckmark: false,
-                                      side: BorderSide.none,
-                                      label: Center(
-                                          child: Text(
-                                        gender,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          color: isSelected
-                                              ? (isDark ? Colors.black : Colors.white)
-                                              : (isDark ? Colors.white70 : AppColors.textSecondaryLight),
-                                        ),
-                                      )),
-                                      selected: isSelected,
-                                      selectedColor: AppColors.primary,
-                                      backgroundColor: isDark ? const Color(0xFF131C2E) : const Color(0xFFE2E8F0),
-                                      checkmarkColor: isDark ? Colors.black : Colors.white,
-                                      onSelected: (selected) {
-                                        if (selected) {
-                                          setState(() => _selectedGender = gender);
-                                        }
-                                      },
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: RichText(
+                                      overflow: TextOverflow.ellipsis,
+                                      text: TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: 'Step',
+                                            style: TextStyle(
+                                              fontSize: 18 + extraSpace * 0.008,
+                                              fontWeight: FontWeight.w800,
+                                              fontFamily: 'Outfit',
+                                              color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                                            ),
+                                          ),
+                                          TextSpan(
+                                            text: 'Tracker',
+                                            style: TextStyle(
+                                              fontSize: 18 + extraSpace * 0.008,
+                                              fontWeight: FontWeight.w800,
+                                              fontFamily: 'Outfit',
+                                              color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                );
-                              }).toList(),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: isDark ? const Color(0xFF1E293B) : const Color(0xFFECFDF5),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: isDark ? const Color(0xFF334155) : const Color(0xFFD1FAE5),
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6.5,
+                                    height: 6.5,
+                                    decoration: const BoxDecoration(
+                                      color: Color(0xFF10B981),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    'Step 2 of 2',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ],
                         ),
+
+                        SizedBox(height: gapHeaderToTitle),
+
+                        // ── 2. Title & Subtitle ─────────────────────────
+                        Text(
+                          'Personal Info',
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontWeight: FontWeight.w800,
+                            fontSize: titleFontSize,
+                            letterSpacing: -0.4,
+                            color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Set your physical telemetry for accurate step lengths and calorie burn.',
+                          style: TextStyle(
+                            fontSize: 11.5 + extraSpace * 0.005,
+                            height: 1.25,
+                            color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+
+                        SizedBox(height: gapTitleToIdentity),
+
+                        // ── 3. Identity Card (Name + Gender) ────────────
+                        Container(
+                          padding: EdgeInsets.symmetric(horizontal: 14.0, vertical: identityPaddingV),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            ),
+                            boxShadow: isDark
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : StepTrackerColors.softCardShadow,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Identity Section Header
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.badge_outlined,
+                                    size: 15,
+                                    color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'Personal Details',
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'Outfit',
+                                      color: isDark ? const Color(0xFFCBD5E1) : StepTrackerColors.textPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 8),
+
+                              // Name Input
+                              SizedBox(
+                                height: nameFieldHeight,
+                                child: TextField(
+                                  controller: _nameController,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w500,
+                                    color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                                  ),
+                                  decoration: InputDecoration(
+                                    isDense: true,
+                                    hintText: 'Enter your full name',
+                                    hintStyle: const TextStyle(fontSize: 12.5, color: Color(0xFF94A3B8)),
+                                    prefixIcon: Icon(
+                                      Icons.person_outline_rounded,
+                                      size: 18,
+                                      color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
+                                    ),
+                                    suffixIcon: userEmail != null
+                                        ? Tooltip(
+                                            message: userEmail,
+                                            child: const Icon(
+                                              Icons.verified_user_rounded,
+                                              size: 16,
+                                              color: Color(0xFF10B981),
+                                            ),
+                                          )
+                                        : null,
+                                    filled: true,
+                                    fillColor: isDark ? const Color(0xFF0F172A) : const Color(0xFFF8FAFD),
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide(
+                                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide(
+                                        color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                                      ),
+                                    ),
+                                    focusedBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                      borderSide: BorderSide(
+                                        color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+
+                              const SizedBox(height: 8),
+
+                              // Gender Selector Pills
+                              Row(
+                                children: [
+                                  Text(
+                                    'Gender:',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: isDark ? const Color(0xFFCBD5E1) : StepTrackerColors.textPrimary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Row(
+                                      children: ['Male', 'Female', 'Other'].map((gender) {
+                                        final isSelected = _selectedGender == gender;
+                                        return Expanded(
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 2.5),
+                                            child: InkWell(
+                                              onTap: () => setState(() => _selectedGender = gender),
+                                              borderRadius: BorderRadius.circular(8),
+                                              child: Container(
+                                                height: genderPillHeight,
+                                                alignment: Alignment.center,
+                                                decoration: BoxDecoration(
+                                                  gradient: isSelected
+                                                      ? (isDark
+                                                          ? null
+                                                          : const LinearGradient(
+                                                              colors: [
+                                                                Color(0xFF00C9A7),
+                                                                Color(0xFF0EA5E9),
+                                                              ],
+                                                            ))
+                                                      : null,
+                                                  color: isSelected
+                                                      ? (isDark ? const Color(0xFF84CC16) : null)
+                                                      : (isDark
+                                                          ? const Color(0xFF0F172A)
+                                                          : const Color(0xFFF1F5F9)),
+                                                  borderRadius: BorderRadius.circular(8),
+                                                  border: Border.all(
+                                                    color: isSelected
+                                                        ? Colors.transparent
+                                                        : (isDark
+                                                            ? const Color(0xFF334155)
+                                                            : const Color(0xFFE2E8F0)),
+                                                  ),
+                                                ),
+                                                child: FittedBox(
+                                                  fit: BoxFit.scaleDown,
+                                                  child: Padding(
+                                                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                                                    child: Text(
+                                                      gender,
+                                                      style: TextStyle(
+                                                        fontSize: 11.5,
+                                                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                                        color: isSelected
+                                                            ? (isDark ? const Color(0xFF07130D) : Colors.white)
+                                                            : (isDark
+                                                                ? const Color(0xFF94A3B8)
+                                                                : StepTrackerColors.textSecondary),
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(height: gapIdentityToMetrics),
+
+                        // ── 4. Metrics Card (With Exact Home KPI Colors) ─
+                        Container(
+                          padding: EdgeInsets.fromLTRB(14, metricsPaddingV, 14, metricsPaddingV * 0.8),
+                          decoration: BoxDecoration(
+                            color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                            ),
+                            boxShadow: isDark
+                                ? [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(alpha: 0.25),
+                                      blurRadius: 10,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ]
+                                : StepTrackerColors.softCardShadow,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Telemetry Header
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.tune_rounded,
+                                        size: 15,
+                                        color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'Physical Telemetry',
+                                        style: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w700,
+                                          fontFamily: 'Outfit',
+                                          color: isDark ? const Color(0xFFCBD5E1) : StepTrackerColors.textPrimary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  Row(
+                                    children: [
+                                      Icon(
+                                        Icons.edit_outlined,
+                                        size: 11,
+                                        color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Text(
+                                        'Tap value to edit',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                                          fontWeight: FontWeight.w500,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+
+                              const SizedBox(height: 6),
+
+                              // Age (Calories Theme: Orange / Peach)
+                              _buildCompactMetricSlider(
+                                icon: Icons.cake_outlined,
+                                label: 'Age',
+                                displayValue: '$_age yrs',
+                                value: _age.toDouble(),
+                                min: 10,
+                                max: 100,
+                                divisions: 90,
+                                accentColor: StepTrackerColors.caloriesOrange,
+                                accentBg: isDark ? const Color(0xFF2A180E) : StepTrackerColors.caloriesPeach,
+                                isDark: isDark,
+                                verticalPadding: sliderPaddingV,
+                                sliderHeight: sliderHeight,
+                                iconSize: iconSize,
+                                onChanged: (v) => setState(() => _age = v.toInt()),
+                                onTapValue: () => _showManualInputDialog(
+                                  title: 'Age',
+                                  currentValue: _age,
+                                  min: 10,
+                                  max: 100,
+                                  accentColor: StepTrackerColors.caloriesOrange,
+                                  isInt: true,
+                                  onSave: (v) => setState(() => _age = v.toInt()),
+                                ),
+                              ),
+
+                              // Height (Distance Theme: Blue / Light Blue)
+                              _buildCompactMetricSlider(
+                                icon: Icons.height_rounded,
+                                label: 'Height',
+                                displayValue: '${_height.toStringAsFixed(0)} cm',
+                                value: _height,
+                                min: 120,
+                                max: 220,
+                                divisions: 100,
+                                accentColor: StepTrackerColors.distanceBlue,
+                                accentBg: isDark ? const Color(0xFF0E1D2D) : StepTrackerColors.distanceBlueLight,
+                                isDark: isDark,
+                                verticalPadding: sliderPaddingV,
+                                sliderHeight: sliderHeight,
+                                iconSize: iconSize,
+                                onChanged: (v) => setState(() => _height = v),
+                                onTapValue: () => _showManualInputDialog(
+                                  title: 'Height (cm)',
+                                  currentValue: _height,
+                                  min: 120,
+                                  max: 220,
+                                  accentColor: StepTrackerColors.distanceBlue,
+                                  onSave: (v) => setState(() => _height = v.toDouble()),
+                                ),
+                              ),
+
+                              // Weight (Calories Theme: Orange / Peach)
+                              _buildCompactMetricSlider(
+                                icon: Icons.monitor_weight_outlined,
+                                label: 'Weight',
+                                displayValue: '${_weight.toStringAsFixed(1)} kg',
+                                value: _weight,
+                                min: 40,
+                                max: 150,
+                                divisions: 110,
+                                accentColor: StepTrackerColors.caloriesOrange,
+                                accentBg: isDark ? const Color(0xFF2A180E) : StepTrackerColors.caloriesPeach,
+                                isDark: isDark,
+                                verticalPadding: sliderPaddingV,
+                                sliderHeight: sliderHeight,
+                                iconSize: iconSize,
+                                onChanged: (v) => setState(() => _weight = v),
+                                onTapValue: () => _showManualInputDialog(
+                                  title: 'Weight (kg)',
+                                  currentValue: _weight,
+                                  min: 40,
+                                  max: 150,
+                                  accentColor: StepTrackerColors.caloriesOrange,
+                                  onSave: (v) => setState(() => _weight = v.toDouble()),
+                                ),
+                              ),
+
+                              // Step Length (Distance Theme: Blue / Light Blue)
+                              _buildCompactMetricSlider(
+                                icon: Icons.straighten_rounded,
+                                label: 'Step Length',
+                                displayValue: '${_stepLength.toStringAsFixed(1)} cm',
+                                value: _stepLength,
+                                min: 40,
+                                max: 100,
+                                divisions: 60,
+                                accentColor: StepTrackerColors.distanceBlue,
+                                accentBg: isDark ? const Color(0xFF0E1D2D) : StepTrackerColors.distanceBlueLight,
+                                isDark: isDark,
+                                verticalPadding: sliderPaddingV,
+                                sliderHeight: sliderHeight,
+                                iconSize: iconSize,
+                                onChanged: (v) => setState(() => _stepLength = v),
+                                onTapValue: () => _showManualInputDialog(
+                                  title: 'Step Length (cm)',
+                                  currentValue: _stepLength,
+                                  min: 40,
+                                  max: 100,
+                                  accentColor: StepTrackerColors.distanceBlue,
+                                  onSave: (v) => setState(() => _stepLength = v.toDouble()),
+                                ),
+                              ),
+
+                              // Daily Step Goal (Active Time Theme: Green / Mint)
+                              _buildCompactMetricSlider(
+                                icon: Icons.flag_outlined,
+                                label: 'Daily Step Goal',
+                                displayValue: '${_dailyGoal.toInt()} steps',
+                                value: _dailyGoal,
+                                min: 2000,
+                                max: 20000,
+                                divisions: 18,
+                                accentColor: StepTrackerColors.activeTimeGreen,
+                                accentBg: isDark ? const Color(0xFF0E2A18) : StepTrackerColors.activeTimeGreenLight,
+                                isDark: isDark,
+                                verticalPadding: sliderPaddingV,
+                                sliderHeight: sliderHeight,
+                                iconSize: iconSize,
+                                onChanged: (v) => setState(() => _dailyGoal = v),
+                                onTapValue: () => _showManualInputDialog(
+                                  title: 'Daily Step Goal',
+                                  currentValue: _dailyGoal,
+                                  min: 2000,
+                                  max: 50000,
+                                  accentColor: StepTrackerColors.activeTimeGreen,
+                                  isInt: true,
+                                  onSave: (v) => setState(() => _dailyGoal = v.toDouble()),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+
+                        SizedBox(height: gapMetricsToButton),
+
+                        // ── 5. CTA Button (Complete Setup) ───────────────
+                        SizedBox(
+                          width: double.infinity,
+                          height: buttonHeight,
+                          child: ElevatedButton(
+                            onPressed: _isSaving ? null : _saveProfile,
+                            style: ElevatedButton.styleFrom(
+                              elevation: 0,
+                              padding: EdgeInsets.zero,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              backgroundColor: Colors.transparent,
+                            ),
+                            child: Ink(
+                              decoration: BoxDecoration(
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFF00C9A7),
+                                    Color(0xFF0EA5E9),
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                                borderRadius: BorderRadius.circular(16),
+                                boxShadow: StepTrackerColors.buttonGlowShadow,
+                              ),
+                              child: Container(
+                                alignment: Alignment.center,
+                                child: _isSaving
+                                    ? const SizedBox(
+                                        width: 22,
+                                        height: 22,
+                                        child: CircularProgressIndicator(
+                                          color: Colors.white,
+                                          strokeWidth: 2.2,
+                                        ),
+                                      )
+                                    : Row(
+                                        mainAxisAlignment: MainAxisAlignment.center,
+                                        children: [
+                                          const Text(
+                                            'Complete Setup',
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                              fontFamily: 'Outfit',
+                                              letterSpacing: 0.3,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          const Icon(
+                                            Icons.arrow_forward_rounded,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                        ],
+                                      ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCompactMetricSlider({
+    required IconData icon,
+    required String label,
+    required String displayValue,
+    required double value,
+    required double min,
+    required double max,
+    required Color accentColor,
+    required Color accentBg,
+    int? divisions,
+    required ValueChanged<double> onChanged,
+    required VoidCallback onTapValue,
+    required bool isDark,
+    required double verticalPadding,
+    required double sliderHeight,
+    required double iconSize,
+  }) {
+    final thumbRadius = (sliderHeight * 0.28).clamp(5.0, 7.5);
+    final trackHeight = (sliderHeight * 0.16).clamp(2.5, 4.0);
+
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: verticalPadding),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: iconSize + 10,
+                      height: iconSize + 10,
+                      decoration: BoxDecoration(
+                        color: accentBg,
+                        shape: BoxShape.circle,
                       ),
-                      const SizedBox(height: 12),
-
-                      // Sliders details
-                      GlassCard(
-                        padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // Age Slider
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Age', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                GestureDetector(
-                                  onTap: () => _showManualInputDialog(
-                                    title: 'Age',
-                                    currentValue: _age,
-                                    min: 10,
-                                    max: 100,
-                                    isInt: true,
-                                    onSave: (v) => setState(() => _age = v.toInt()),
-                                  ),
-                                  child: Text('$_age years',
-                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.primary)),
-                                ),
-                              ],
-                            ),
-                            Slider(
-                              value: _age.toDouble(),
-                              min: 10.0,
-                              max: 100.0,
-                              divisions: 90,
-                              onChanged: (val) => setState(() => _age = val.toInt()),
-                            ),
-                            const SizedBox(height: 4),
-
-                            // Height Slider
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Height', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                GestureDetector(
-                                  onTap: () => _showManualInputDialog(
-                                    title: 'Height (cm)',
-                                    currentValue: _height,
-                                    min: 120,
-                                    max: 220,
-                                    onSave: (v) => setState(() => _height = v.toDouble()),
-                                  ),
-                                  child: Text('${_height.toStringAsFixed(0)} cm',
-                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.primary)),
-                                ),
-                              ],
-                            ),
-                            Slider(
-                              value: _height,
-                              min: 120.0,
-                              max: 220.0,
-                              onChanged: (val) => setState(() => _height = val),
-                            ),
-                            const SizedBox(height: 4),
-
-                            // Weight Slider
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Weight', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                GestureDetector(
-                                  onTap: () => _showManualInputDialog(
-                                    title: 'Weight (kg)',
-                                    currentValue: _weight,
-                                    min: 40,
-                                    max: 150,
-                                    onSave: (v) => setState(() => _weight = v.toDouble()),
-                                  ),
-                                  child: Text('${_weight.toStringAsFixed(1)} kg',
-                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.primary)),
-                                ),
-                              ],
-                            ),
-                            Slider(
-                              value: _weight,
-                              min: 40.0,
-                              max: 150.0,
-                              onChanged: (val) => setState(() => _weight = val),
-                            ),
-                            const SizedBox(height: 4),
-
-                            // Daily Step Goal
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Daily Step Goal', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                GestureDetector(
-                                  onTap: () => _showManualInputDialog(
-                                    title: 'Daily Step Goal',
-                                    currentValue: _dailyGoal,
-                                    min: 2000,
-                                    max: 50000,
-                                    isInt: true,
-                                    onSave: (v) => setState(() => _dailyGoal = v.toDouble()),
-                                  ),
-                                  child: Text('${_dailyGoal.toInt()} Steps',
-                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.primary)),
-                                ),
-                              ],
-                            ),
-                            Slider(
-                              value: _dailyGoal,
-                              min: 2000.0,
-                              max: 20000.0,
-                              divisions: 18,
-                              onChanged: (val) => setState(() => _dailyGoal = val),
-                            ),
-                            const SizedBox(height: 4),
-
-                            // Step Length
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Step Length', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                GestureDetector(
-                                  onTap: () => _showManualInputDialog(
-                                    title: 'Step Length (cm)',
-                                    currentValue: _stepLength,
-                                    min: 40,
-                                    max: 120,
-                                    onSave: (v) => setState(() => _stepLength = v.toDouble()),
-                                  ),
-                                  child: Text('${_stepLength.toStringAsFixed(1)} cm',
-                                      style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 13, decoration: TextDecoration.underline, decorationColor: AppColors.primary)),
-                                ),
-                              ],
-                            ),
-                            Slider(
-                              value: _stepLength,
-                              min: 40.0,
-                              max: 100.0,
-                              onChanged: (val) => setState(() => _stepLength = val),
-                            ),
-                          ],
+                      child: Icon(icon, size: iconSize, color: accentColor),
+                    ),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: isDark ? Colors.white : StepTrackerColors.textPrimary,
                         ),
                       ),
-                      const SizedBox(height: 16),
-
-                      // Finish Button
-                      CustomButton(
-                        text: 'Complete Setup',
-                        onPressed: _saveProfile,
-                        type: ButtonType.primary,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              GestureDetector(
+                onTap: onTapValue,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
+                  decoration: BoxDecoration(
+                    color: accentBg,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isDark
+                          ? accentColor.withValues(alpha: 0.4)
+                          : accentColor.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          displayValue,
+                          style: TextStyle(
+                            color: accentColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 11.5,
+                          ),
+                        ),
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(width: 3.5),
+                      Icon(
+                        Icons.edit_rounded,
+                        size: 11,
+                        color: accentColor,
+                      ),
                     ],
                   ),
                 ),
               ),
             ],
           ),
-        ),
+          SizedBox(
+            height: sliderHeight,
+            child: SliderTheme(
+              data: SliderThemeData(
+                trackHeight: trackHeight,
+                thumbShape: RoundSliderThumbShape(enabledThumbRadius: thumbRadius),
+                overlayShape: RoundSliderOverlayShape(overlayRadius: thumbRadius * 1.8),
+                activeTrackColor: accentColor,
+                inactiveTrackColor: isDark ? const Color(0xFF334155) : const Color(0xFFE2E8F0),
+                thumbColor: accentColor,
+                overlayColor: accentColor.withValues(alpha: 0.15),
+              ),
+              child: Slider(
+                value: value.clamp(min, max),
+                min: min,
+                max: max,
+                divisions: divisions,
+                onChanged: onChanged,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -18,5 +18,6 @@ void main() {
 
     // Verify splash screen or initial elements are present
     expect(find.byType(MaterialApp), findsOneWidget);
+    await tester.pump(const Duration(seconds: 4));
   });
 }

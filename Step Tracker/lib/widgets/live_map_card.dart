@@ -15,12 +15,12 @@ class LiveMapCard extends ConsumerStatefulWidget {
   final VoidCallback? onTap;
 
   const LiveMapCard({
-    Key? key,
+    super.key,
     required this.points,
     this.height = 200.0,
     this.interactive = true,
     this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   ConsumerState<LiveMapCard> createState() => _LiveMapCardState();
@@ -138,7 +138,12 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final walkState = ref.watch(activeWalkStreamProvider).value;
+    WalkSession? walkState;
+    try {
+      walkState = ref.watch(activeWalkStreamProvider).value;
+    } catch (_) {
+      // Graceful fallback for offline / test environment when Firebase is uninitialized
+    }
     final isTracking = walkState?.trackingStatus == TrackingStatus.tracking || walkState?.trackingStatus == TrackingStatus.paused;
 
     final List<LatLng> pathPoints = widget.points
@@ -191,8 +196,8 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                       width: 12 + (_pulseController.value * 28),
                       height: 12 + (_pulseController.value * 28),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(
-                          (1.0 - _pulseController.value) * 0.7,
+                        color: AppColors.primary.withValues(
+                          alpha: (1.0 - _pulseController.value) * 0.7,
                         ),
                         shape: BoxShape.circle,
                       ),
@@ -251,8 +256,8 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                     width: 12 + (_pulseController.value * 28),
                     height: 12 + (_pulseController.value * 28),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withOpacity(
-                        (1.0 - _pulseController.value) * 0.7,
+                      color: AppColors.primary.withValues(
+                        alpha: (1.0 - _pulseController.value) * 0.7,
                       ),
                       shape: BoxShape.circle,
                     ),
@@ -327,7 +332,7 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                           points: pathPoints,
                           strokeWidth: 4.5,
                           color: AppColors.primary,
-                          borderColor: AppColors.primary.withOpacity(0.3),
+                          borderColor: AppColors.primary.withValues(alpha: 0.3),
                           borderStrokeWidth: 2.0,
                         ),
                       ],

@@ -13,11 +13,14 @@ import 'screens/permissions/permissions_screen.dart';
 import 'screens/profile_setup/profile_setup_screen.dart';
 import 'screens/profile_setup/edit_profile_screen.dart';
 import 'screens/dashboard/dashboard_shell.dart';
+import 'screens/home/step_tracker_home_screen.dart';
 import 'screens/walk/live_tracking_screen.dart';
 import 'screens/dashboard/settings_screen.dart';
+import 'features/activity/presentation/activity_history_screen.dart';
+import 'features/challenges/presentation/challenges_screen.dart';
+import 'features/profile/presentation/profile_screen.dart';
 import 'services/notification_service.dart';
 import 'services/background_task_service.dart';
-
 
 import 'package:firebase_core/firebase_core.dart';
 import 'firebase_options.dart';
@@ -39,7 +42,7 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
-  } catch (e, stackTrace) {
+  } catch (e) {
     debugPrint('Firebase init error: $e');
   }
 
@@ -73,7 +76,11 @@ class StrideAIApp extends ConsumerWidget {
         '/profile-setup': (context) => const ProfileSetupScreen(),
         '/edit-profile': (context) => const EditProfileScreen(),
         '/dashboard': (context) => const DashboardShell(),
+        '/home': (context) => const StepTrackerHomeScreen(),
         '/live-tracking': (context) => const LiveTrackingScreen(),
+        '/activity': (context) => const ActivityHistoryScreen(),
+        '/challenges': (context) => const ChallengesScreen(),
+        '/profile': (context) => const ProfileScreen(),
         '/settings': (context) => const SettingsScreen(),
       },
     );

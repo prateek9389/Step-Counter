@@ -8,6 +8,7 @@ import '../../providers/profile_provider.dart';
 import '../../providers/theme_provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/walk_provider.dart';
+import '../../features/profile/presentation/controllers/profile_controller.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -135,9 +136,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeNotifier = ref.read(themeProvider.notifier);
 
     final p = profileState.value;
-    if (p == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    final userProfile = ref.watch(userProfileControllerProvider);
+    final dailyGoal = p?.dailyGoal ?? userProfile.dailyStepGoal;
 
     return Scaffold(
       appBar: AppBar(
@@ -190,8 +190,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         icon: Icons.directions_run_rounded,
                         iconColor: AppColors.secondary,
                         title: 'Daily Step Goal',
-                        subtitle: '${p.dailyGoal.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')} steps',
-                        onTap: () => _showStepGoalDialog(context, p.dailyGoal),
+                        subtitle: '${dailyGoal.toString().replaceAllMapped(RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'), (Match m) => '${m[1]},')} steps',
+                        onTap: () => _showStepGoalDialog(context, dailyGoal),
                       ),
                     ],
                   ),

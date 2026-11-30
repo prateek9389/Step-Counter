@@ -1,22 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_colors.dart';
+import 'step_tracker_theme.dart';
+import '../core/theme/app_colors_extension.dart';
 
 class AppTheme {
   static ThemeData get darkTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: AppColors.backgroundDark,
-      primaryColor: AppColors.primary,
+      extensions: const [
+        AppColorsExtension.dark,
+      ],
+      scaffoldBackgroundColor: StepTrackerColors.darkBackgroundBottom,
+      primaryColor: StepTrackerColors.limeAccent,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.primary,
-        secondary: AppColors.secondary,
-        tertiary: AppColors.accent,
-        background: AppColors.backgroundDark,
-        surface: AppColors.cardDark,
+        primary: StepTrackerColors.limeAccent,
+        secondary: StepTrackerColors.primaryTeal,
+        tertiary: StepTrackerColors.cyanAccent,
+        surface: StepTrackerColors.darkCardSurface,
         onPrimary: Colors.black,
-        onSecondary: Colors.black,
+        onSecondary: Colors.white,
         error: AppColors.danger,
       ),
       textTheme: GoogleFonts.interTextTheme(
@@ -25,57 +29,57 @@ class AppTheme {
         displayLarge: GoogleFonts.outfit(
           fontSize: 32,
           fontWeight: FontWeight.bold,
-          color: AppColors.textDark,
+          color: Colors.white,
         ),
         displayMedium: GoogleFonts.outfit(
           fontSize: 28,
           fontWeight: FontWeight.bold,
-          color: AppColors.textDark,
+          color: Colors.white,
         ),
         displaySmall: GoogleFonts.outfit(
           fontSize: 24,
           fontWeight: FontWeight.bold,
-          color: AppColors.textDark,
+          color: Colors.white,
         ),
         headlineMedium: GoogleFonts.outfit(
           fontSize: 20,
           fontWeight: FontWeight.w600,
-          color: AppColors.textDark,
+          color: Colors.white,
         ),
         titleLarge: GoogleFonts.outfit(
           fontSize: 18,
           fontWeight: FontWeight.w600,
-          color: AppColors.textDark,
+          color: Colors.white,
         ),
         bodyLarge: GoogleFonts.inter(
           fontSize: 16,
           fontWeight: FontWeight.normal,
-          color: AppColors.textDark,
+          color: Colors.white,
         ),
         bodyMedium: GoogleFonts.inter(
           fontSize: 14,
           fontWeight: FontWeight.normal,
-          color: AppColors.textSecondaryDark,
+          color: StepTrackerColors.darkTextSecondary,
         ),
         bodySmall: GoogleFonts.inter(
           fontSize: 12,
           fontWeight: FontWeight.normal,
-          color: AppColors.textMutedDark,
+          color: StepTrackerColors.darkTextMuted,
         ),
       ),
       cardTheme: const CardThemeData(
-        color: AppColors.cardDark,
+        color: StepTrackerColors.darkCardSurface,
         elevation: 0,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.all(Radius.circular(24)),
-          side: BorderSide(color: Color(0x1AFFFFFF), width: 1),
+          borderRadius: BorderRadius.all(Radius.circular(20)),
+          side: BorderSide(color: StepTrackerColors.darkCardBorder, width: 1),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFF131C2E),
-        hintStyle: GoogleFonts.inter(color: AppColors.textMutedDark, fontSize: 14),
-        labelStyle: GoogleFonts.inter(color: AppColors.textSecondaryDark, fontSize: 14),
+        fillColor: const Color(0xFF0E1712),
+        hintStyle: GoogleFonts.inter(color: StepTrackerColors.darkTextMuted, fontSize: 14),
+        labelStyle: GoogleFonts.inter(color: StepTrackerColors.darkTextSecondary, fontSize: 14),
         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -83,11 +87,11 @@ class AppTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Color(0x12FFFFFF), width: 1.5),
+          borderSide: const BorderSide(color: StepTrackerColors.darkCardBorder, width: 1.5),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          borderSide: const BorderSide(color: StepTrackerColors.limeAccent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(16),
@@ -96,7 +100,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.primary,
+          backgroundColor: StepTrackerColors.limeAccent,
           foregroundColor: Colors.black,
           elevation: 4,
           shadowColor: AppColors.primary.withOpacity(0.3),
@@ -131,6 +135,9 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.light,
+      extensions: const [
+        AppColorsExtension.light,
+      ],
       scaffoldBackgroundColor: AppColors.backgroundLight,
       primaryColor: AppColors.primary,
       colorScheme: const ColorScheme.light(

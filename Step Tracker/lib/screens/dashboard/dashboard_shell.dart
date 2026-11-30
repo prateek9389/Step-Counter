@@ -1,16 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/glass_card.dart';
 import '../../providers/dashboard_provider.dart';
-import 'package:stride_ai/providers/auth_provider.dart';
-import 'package:stride_ai/providers/notification_provider.dart';
-import 'dart:async';
 import 'home_tab.dart';
 import 'walk_tab.dart';
-import 'history_tab.dart';
-import 'rewards_tab.dart';
-import 'profile_tab.dart';
+import '../../features/activity/presentation/activity_history_screen.dart';
+import '../../features/challenges/presentation/challenges_screen.dart';
+import '../../features/profile/presentation/profile_screen.dart';
 
 class DashboardShell extends ConsumerStatefulWidget {
   const DashboardShell({super.key});
@@ -22,21 +17,11 @@ class DashboardShell extends ConsumerStatefulWidget {
 class _DashboardShellState extends ConsumerState<DashboardShell> {
   final List<Widget> _tabs = [
     const HomeTab(),
-    const HistoryTab(),
+    const ActivityHistoryScreen(showBottomNav: false),
     const WalkTab(),
-    const RewardsTab(),
-    const ProfileTab(),
+    const ChallengesScreen(showBottomNav: false),
+    const ProfileScreen(showBottomNav: false),
   ];
-  @override
-  void initState() {
-    super.initState();
-    // Socket initialization removed
-  }
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
 
   void _onItemTapped(int index) {
     ref.read(dashboardTabIndexProvider.notifier).state = index;
@@ -48,7 +33,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      extendBody: true, // Allows content to show behind glass nav bar
+      extendBody: true,
       body: IndexedStack(
         index: selectedIndex,
         children: _tabs,
@@ -57,77 +42,79 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         clipBehavior: Clip.none,
         alignment: Alignment.bottomCenter,
         children: [
-          // Navigation Bar Background
+          // Navigation Bar matching mockup
           Container(
-            height: 74,
-            margin: const EdgeInsets.only(left: 16, right: 16, bottom: 16),
-            child: GlassCard(
-              blur: 10.0,
-              padding: const EdgeInsets.symmetric(horizontal: 10),
-              borderRadius: 28,
-              borderColor: isDark ? const Color(0x2BFFFFFF) : const Color(0x1F000000),
-              gradient: LinearGradient(
-                colors: isDark
-                    ? [const Color(0xFA111827), const Color(0xF91F2937)]
-                    : [const Color(0xFAFFFFFF), const Color(0xF9F1F5F9)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: [
-                  _buildNavItem(selectedIndex, 0, Icons.home_rounded, 'Home'),
-                  _buildNavItem(selectedIndex, 1, Icons.history_rounded, 'History'),
-                  
-                  // Space placeholder for the floating action button
-                  const SizedBox(width: 60),
+            height: 68,
+            decoration: BoxDecoration(
+              color: isDark ? const Color(0xFF0D1611) : Colors.white,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+              border: isDark
+                  ? const Border(top: BorderSide(color: Color(0xFF1C2C23), width: 1.0))
+                  : null,
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, -4),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _buildNavItem(selectedIndex, 0, Icons.home_rounded, 'Home'),
+                _buildNavItem(selectedIndex, 1, Icons.bar_chart_rounded, 'Activity'),
+                
+                // Space placeholder for the floating action button
+                const SizedBox(width: 58),
 
-                  _buildNavItem(selectedIndex, 3, Icons.emoji_events_rounded, 'Rewards'),
-                  _buildNavItem(selectedIndex, 4, Icons.person_rounded, 'Profile'),
-                ],
-              ),
+                _buildNavItem(selectedIndex, 3, Icons.emoji_events_outlined, 'Challenges'),
+                _buildNavItem(selectedIndex, 4, Icons.person_outline_rounded, 'Profile'),
+              ],
             ),
           ),
 
           // Floating Middle Walk Button
           Positioned(
-            bottom: 60, // Positioned half-way above the top bar edge
+            top: -24,
             child: GestureDetector(
               onTap: () => _onItemTapped(2),
               child: Container(
-                width: 54,
-                height: 54,
+                width: 58,
+                height: 58,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: selectedIndex == 2
-                      ? AppColors.neonAccentGradient
-                      : LinearGradient(
-                          colors: isDark
-                              ? [const Color(0xFF1E293B), const Color(0xFF0F172A)]
-                              : [Colors.white, const Color(0xFFE2E8F0)],
+                  gradient: isDark
+                      ? const LinearGradient(
+                          colors: [Color(0xFF22C55E), Color(0xFF16A34A)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        )
+                      : const LinearGradient(
+                          colors: [Color(0xFF00C9A7), Color(0xFF059669)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                   border: Border.all(
-                    color: selectedIndex == 2
-                        ? Colors.white.withOpacity(0.3)
-                        : (isDark ? AppColors.primary.withOpacity(0.35) : AppColors.primary.withOpacity(0.6)),
-                    width: 2.5,
+                    color: isDark
+                        ? const Color(0xFF4ADE80).withValues(alpha: 0.7)
+                        : const Color(0xFF86EFAC).withValues(alpha: 0.6),
+                    width: 3.5,
                   ),
                   boxShadow: [
                     BoxShadow(
-                      color: AppColors.primary.withOpacity(selectedIndex == 2 ? 0.45 : 0.2),
-                      blurRadius: selectedIndex == 2 ? 18 : 8,
-                      spreadRadius: selectedIndex == 2 ? 2 : 0,
+                      color: (isDark ? const Color(0xFF22C55E) : const Color(0xFF00C9A7))
+                          .withValues(alpha: 0.4),
+                      blurRadius: 16,
                       offset: const Offset(0, 5),
                     ),
                   ],
                 ),
-                child: Center(
+                child: const Center(
                   child: Icon(
                     Icons.directions_walk_rounded,
-                    size: 26,
-                    color: selectedIndex == 2 ? Colors.black : AppColors.primary,
+                    size: 28,
+                    color: Colors.white,
                   ),
                 ),
               ),
@@ -141,54 +128,40 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   Widget _buildNavItem(int selectedIndex, int index, IconData icon, String label) {
     final isSelected = selectedIndex == index;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeColor = isDark ? const Color(0xFF84CC16) : const Color(0xFF00C9A7);
+    final inactiveColor = isDark ? const Color(0xFF5A6E63) : const Color(0xFF64748B);
 
     return Expanded(
       child: InkWell(
         onTap: () => _onItemTapped(index),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
+          padding: const EdgeInsets.symmetric(vertical: 7),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AnimatedScale(
-                scale: isSelected ? 1.2 : 1.0,
-                duration: const Duration(milliseconds: 200),
-                child: Icon(
-                  icon,
-                  color: isSelected
-                      ? AppColors.primary
-                      : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
-                  size: 24,
-                ),
+              Icon(
+                icon,
+                color: isSelected ? activeColor : inactiveColor,
+                size: 23,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               Text(
                 label,
                 style: TextStyle(
                   fontSize: 10,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                  color: isSelected
-                      ? AppColors.primary
-                      : (isDark ? AppColors.textMutedDark : AppColors.textMutedLight),
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  color: isSelected ? activeColor : inactiveColor,
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 3),
               AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                width: isSelected ? 16 : 0,
+                width: isSelected ? 18 : 0,
                 height: 2.5,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: activeColor,
                   borderRadius: BorderRadius.circular(2),
-                  boxShadow: [
-                    if (isSelected)
-                      BoxShadow(
-                        color: AppColors.primary.withOpacity(0.6),
-                        blurRadius: 4,
-                        spreadRadius: 1,
-                      ),
-                  ],
                 ),
               ),
             ],
