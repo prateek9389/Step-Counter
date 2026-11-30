@@ -427,29 +427,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Identity Section Header
-                              Row(
-                                children: [
-                                  Icon(
-                                    Icons.badge_outlined,
-                                    size: 15,
-                                    color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    'Personal Details',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
-                                      fontFamily: 'Outfit',
-                                      color: isDark ? const Color(0xFFCBD5E1) : StepTrackerColors.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 8),
-
                               // Name Input
                               SizedBox(
                                 height: nameFieldHeight,
@@ -612,52 +589,6 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Telemetry Header
-                              Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.tune_rounded,
-                                        size: 15,
-                                        color: isDark ? const Color(0xFF6EE7B7) : const Color(0xFF0F766E),
-                                      ),
-                                      const SizedBox(width: 6),
-                                      Text(
-                                        'Physical Telemetry',
-                                        style: TextStyle(
-                                          fontSize: 12.5,
-                                          fontWeight: FontWeight.w700,
-                                          fontFamily: 'Outfit',
-                                          color: isDark ? const Color(0xFFCBD5E1) : StepTrackerColors.textPrimary,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.edit_outlined,
-                                        size: 11,
-                                        color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
-                                      ),
-                                      const SizedBox(width: 3),
-                                      Text(
-                                        'Tap value to edit',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-
-                              const SizedBox(height: 6),
-
                               // Age (Calories Theme: Orange / Peach)
                               _buildCompactMetricSlider(
                                 icon: Icons.cake_outlined,
@@ -898,7 +829,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
+              Expanded(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -912,7 +843,7 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
                       child: Icon(icon, size: iconSize, color: accentColor),
                     ),
                     const SizedBox(width: 7),
-                    Flexible(
+                    Expanded(
                       child: Text(
                         label,
                         maxLines: 1,

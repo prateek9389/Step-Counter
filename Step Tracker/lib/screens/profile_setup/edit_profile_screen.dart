@@ -295,7 +295,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                   borderRadius: BorderRadius.circular(50),
                                     child: CircleAvatar(
                                       radius: 46,
-                                      backgroundColor: AppColors.primary.withOpacity(0.12),
+                                      backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                                       child: _isUploadingAvatar
                                           ? const CircularProgressIndicator(color: AppColors.primary)
                                           : (_customAvatarUrl != null
