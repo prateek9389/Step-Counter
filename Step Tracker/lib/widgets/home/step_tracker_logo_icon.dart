@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 /// Step Tracker brand logo icon.
-/// Displays the vibrant green-to-lime walking figure badge icon
-/// placed in front of "StepTracker" in the header and authentication screens.
+/// Displays the neon lime-ring runner badge icon
+/// placed to the left of "StepTracker" / "Step Tracker" in headers and screens.
 class StepTrackerLogoIcon extends StatelessWidget {
   final double width;
   final double height;
@@ -24,7 +24,7 @@ class StepTrackerLogoIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(borderRadius),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF00BB3A).withValues(alpha: 0.22),
+            color: const Color(0xFF84CC16).withValues(alpha: 0.28),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -48,21 +48,18 @@ class StepTrackerLogoIcon extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            Color(0xFF00BB3A), // Vibrant emerald green
-            Color(0xFF6FCF27), // Energetic lime green
-          ],
-          begin: Alignment.bottomLeft,
-          end: Alignment.topRight,
-        ),
+        color: const Color(0xFF07130D),
         borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(
+          color: const Color(0xFF84CC16),
+          width: 1.2,
+        ),
       ),
       child: Center(
         child: Icon(
-          Icons.directions_walk_rounded,
+          Icons.directions_run_rounded,
           color: Colors.white,
-          size: width * 0.72,
+          size: width * 0.65,
         ),
       ),
     );
