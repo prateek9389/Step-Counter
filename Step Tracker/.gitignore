@@ -46,3 +46,7 @@ app.*.map.json
 
 # Environment variables
 .env
+
+# Firebase & Service Accounts
+*firebase-adminsdk*.json
+*-service-account*.json
