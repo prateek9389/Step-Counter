@@ -22,6 +22,8 @@ class UserProfileData {
     this.dailyStepGoal = 10000,
   });
 
+  int get dailyGoal => dailyStepGoal;
+
   /// Computed Body Mass Index (weight_kg / (height_m)^2)
   double get bmi {
     if (heightCm <= 0) return 0.0;

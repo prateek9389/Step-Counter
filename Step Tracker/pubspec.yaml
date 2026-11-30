@@ -82,6 +82,8 @@ flutter:
   assets:
     - assets/
     - assets/images/
+    - assets/images/light/
+    - assets/images/dark/
     - .env
   # assets:
   #   - images/a_dot_burr.jpeg

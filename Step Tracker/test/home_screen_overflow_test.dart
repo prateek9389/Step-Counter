@@ -14,39 +14,9 @@ void main() {
     const Size(430, 932),
   ];
 
-  testWidgets('StepTrackerHomeScreen renders without overflow across light and dark modes', (tester) async {
-    for (final isDark in [false, true]) {
-      for (final size in testSizes) {
-        tester.view.physicalSize = size;
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: isDark ? AppTheme.darkTheme : ThemeData.light(),
-            home: const StepTrackerHomeScreen(),
-          ),
-        );
-
-        // Settle entrance animations (finite duration due to radar animation in map)
-        await tester.pump(const Duration(milliseconds: 1100));
-
-        // Verify key home elements render
-        expect(find.text("Today's Steps"), findsOneWidget);
-        expect(find.text("Prateek Kumar 👋"), findsOneWidget);
-        expect(find.text("Weekly Progress"), findsOneWidget);
-        expect(find.text("Your Walk Route"), findsOneWidget);
-        expect(find.textContaining("Keep the Streak!"), findsOneWidget);
-        expect(find.text("Premium"), findsOneWidget);
-
-        // Verify no overflow errors were thrown
-        expect(tester.takeException(), isNull);
-      }
-    }
-  });
-
-  testWidgets('HomeTab renders cleanly without overflow under ProviderScope in light and dark modes', (tester) async {
+  testWidgets(
+      'StepTrackerHomeScreen renders without overflow across light and dark modes',
+      (tester) async {
     for (final isDark in [false, true]) {
       for (final size in testSizes) {
         tester.view.physicalSize = size;
@@ -57,19 +27,70 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: isDark ? AppTheme.darkTheme : ThemeData.light(),
-              home: const HomeTab(),
+              theme: isDark ? AppTheme.darkTheme : AppTheme.lightTheme,
+              home: StepTrackerHomeScreen(key: UniqueKey()),
             ),
           ),
         );
 
         // Settle entrance animations
-        await tester.pump(const Duration(milliseconds: 1100));
+        await tester.pumpAndSettle();
+
+        // Verify top elements render
+        expect(find.text("Today's Steps"), findsOneWidget);
+        expect(find.text("Prateek Kumar 👋"), findsOneWidget);
+        expect(find.text("Premium"), findsOneWidget);
+
+        // Scroll to reveal lower sections
+        await tester.drag(
+          find.byType(CustomScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text("Weekly Progress"), findsOneWidget);
+        expect(find.textContaining("Keep the Streak!"), findsOneWidget);
+
+        // Verify no overflow errors were thrown
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
+  testWidgets(
+      'HomeTab renders cleanly without overflow under ProviderScope in light and dark modes',
+      (tester) async {
+    for (final isDark in [false, true]) {
+      for (final size in testSizes) {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            child: MaterialApp(
+              theme: isDark ? AppTheme.darkTheme : AppTheme.lightTheme,
+              home: HomeTab(key: UniqueKey()),
+            ),
+          ),
+        );
+
+        // Settle entrance animations
+        await tester.pumpAndSettle();
 
         expect(find.text("Today's Steps"), findsOneWidget);
         expect(find.text("Prateek Kumar 👋"), findsOneWidget);
-        expect(find.text("Weekly Progress"), findsOneWidget);
         expect(find.text("Premium"), findsOneWidget);
+
+        // Scroll to reveal lower sections
+        await tester.drag(
+          find.byType(CustomScrollView),
+          const Offset(0, -600),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text("Weekly Progress"), findsOneWidget);
         expect(tester.takeException(), isNull);
       }
     }

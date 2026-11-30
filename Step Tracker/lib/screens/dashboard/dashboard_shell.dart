@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/dashboard_provider.dart';
+import '../../features/home/presentation/home_screen.dart';
 import 'home_tab.dart';
 import 'walk_tab.dart';
 import '../../features/activity/presentation/activity_history_screen.dart';
@@ -15,13 +16,32 @@ class DashboardShell extends ConsumerStatefulWidget {
 }
 
 class _DashboardShellState extends ConsumerState<DashboardShell> {
-  final List<Widget> _tabs = [
-    const HomeTab(),
-    const ActivityHistoryScreen(showBottomNav: false),
-    const WalkTab(),
-    const ChallengesScreen(showBottomNav: false),
-    const ProfileScreen(showBottomNav: false),
-  ];
+  late final List<Widget> _tabs;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = [
+      HomeScreen(
+        showBottomNav: false,
+        onTabSelected: _onItemTapped,
+      ),
+      ActivityHistoryScreen(
+        showBottomNav: false,
+        onTabSelected: _onItemTapped,
+        onBackToHome: () => _onItemTapped(0),
+      ),
+      const WalkTab(),
+      ChallengesScreen(
+        showBottomNav: false,
+        onTabSelected: _onItemTapped,
+      ),
+      ProfileScreen(
+        showBottomNav: false,
+        onTabSelected: _onItemTapped,
+      ),
+    ];
+  }
 
   void _onItemTapped(int index) {
     ref.read(dashboardTabIndexProvider.notifier).state = index;

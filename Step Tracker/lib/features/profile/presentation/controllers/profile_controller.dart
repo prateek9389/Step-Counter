@@ -56,6 +56,9 @@ final userProfileControllerProvider =
   return ProfileNotifier(repo);
 });
 
+/// Alias for userProfileControllerProvider
+final profileControllerProvider = userProfileControllerProvider;
+
 /// Shared provider exposing the user's daily step goal
 final dailyStepGoalProvider = Provider<int>((ref) {
   return ref.watch(userProfileControllerProvider).dailyStepGoal;

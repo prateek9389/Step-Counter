@@ -122,6 +122,53 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
   final Color profileMenuReportsIconHolder;
   final Color profileMenuReportsAccent;
 
+  // Home Screen Specific Tokens
+  final Color homeWordmarkTracker;
+  final Color homePremiumPillBg;
+  final Color homePremiumPillBorder;
+  final Color homePremiumPillText;
+  final Color homeHeaderBtnBg;
+  final Color homeHeaderBtnBorder;
+  final Color homeHeaderBtnIcon;
+
+  final LinearGradient homeStepsCardGradient;
+  final Color homeStepsProgressFill;
+  final Color homeStepsProgressBarTrack;
+  final Color homeStepsRingTrack;
+
+  final LinearGradient homeStatCaloriesGradient;
+  final Color homeStatCaloriesBorder;
+  final Color homeStatCaloriesWave;
+  final Color homeStatCaloriesIcon;
+
+  final LinearGradient homeStatDistanceGradient;
+  final Color homeStatDistanceBorder;
+  final Color homeStatDistanceWave;
+  final Color homeStatDistanceIcon;
+
+  final LinearGradient homeStatActiveTimeGradient;
+  final Color homeStatActiveTimeBorder;
+  final Color homeStatActiveTimeWave;
+  final Color homeStatActiveTimeIcon;
+
+  final Color homeGpsPillBg;
+  final Color homeGpsPillText;
+  final Color homeMapBg;
+  final Color homeMapRoad;
+  final Color homeMapPark;
+  final Color homeMapRouteGlow;
+  final Color homeMapOverlayBarBg;
+  final Color homeMapOverlayBarBorder;
+
+  final Color homeWeeklyBarNormal;
+  final LinearGradient homeWeeklyBarHighlight;
+  final Color homeTooltipBg;
+  final Color homeTooltipText;
+
+  final LinearGradient homeStreakBannerGradient;
+  final Color homeStreakPillBg;
+  final Color homeStreakPillText;
+
   const AppColorsExtension({
     required this.background,
     required this.backgroundGradientEnd,
@@ -219,6 +266,45 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     required this.profileMenuBmiAccent,
     required this.profileMenuReportsIconHolder,
     required this.profileMenuReportsAccent,
+    // Home Screen
+    required this.homeWordmarkTracker,
+    required this.homePremiumPillBg,
+    required this.homePremiumPillBorder,
+    required this.homePremiumPillText,
+    required this.homeHeaderBtnBg,
+    required this.homeHeaderBtnBorder,
+    required this.homeHeaderBtnIcon,
+    required this.homeStepsCardGradient,
+    required this.homeStepsProgressFill,
+    required this.homeStepsProgressBarTrack,
+    required this.homeStepsRingTrack,
+    required this.homeStatCaloriesGradient,
+    required this.homeStatCaloriesBorder,
+    required this.homeStatCaloriesWave,
+    required this.homeStatCaloriesIcon,
+    required this.homeStatDistanceGradient,
+    required this.homeStatDistanceBorder,
+    required this.homeStatDistanceWave,
+    required this.homeStatDistanceIcon,
+    required this.homeStatActiveTimeGradient,
+    required this.homeStatActiveTimeBorder,
+    required this.homeStatActiveTimeWave,
+    required this.homeStatActiveTimeIcon,
+    required this.homeGpsPillBg,
+    required this.homeGpsPillText,
+    required this.homeMapBg,
+    required this.homeMapRoad,
+    required this.homeMapPark,
+    required this.homeMapRouteGlow,
+    required this.homeMapOverlayBarBg,
+    required this.homeMapOverlayBarBorder,
+    required this.homeWeeklyBarNormal,
+    required this.homeWeeklyBarHighlight,
+    required this.homeTooltipBg,
+    required this.homeTooltipText,
+    required this.homeStreakBannerGradient,
+    required this.homeStreakPillBg,
+    required this.homeStreakPillText,
   });
 
   /// Light Mode Design Tokens
@@ -334,6 +420,69 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     profileMenuBmiAccent: Color(0xFF9333EA),
     profileMenuReportsIconHolder: Color(0xFFE0F2FE),
     profileMenuReportsAccent: Color(0xFF0284C7),
+    // Home Screen
+    homeWordmarkTracker: Color(0xFF1B7A34),
+    homePremiumPillBg: Color(0xFFFEF3C7),
+    homePremiumPillBorder: Color(0xFFFDE68A),
+    homePremiumPillText: Color(0xFF92400E),
+    homeHeaderBtnBg: Colors.white,
+    homeHeaderBtnBorder: Color(0xFFE5EDE0),
+    homeHeaderBtnIcon: Color(0xFF0B2A17),
+    homeStepsCardGradient: LinearGradient(
+      colors: [Color(0xFF0F5B2E), Color(0xFF0A3F20)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStepsProgressFill: Color(0xFF84CC16),
+    homeStepsProgressBarTrack: Color(0x33FFFFFF),
+    homeStepsRingTrack: Color(0x28FFFFFF),
+    homeStatCaloriesGradient: LinearGradient(
+      colors: [Color(0xFFFFF7ED), Color(0xFFFFEDD5)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStatCaloriesBorder: Color(0xFFFED7AA),
+    homeStatCaloriesWave: Color(0xFFFDBA74),
+    homeStatCaloriesIcon: Color(0xFFFF7A29),
+    homeStatDistanceGradient: LinearGradient(
+      colors: [Color(0xFFF0F9FF), Color(0xFFE0F2FE)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStatDistanceBorder: Color(0xFFBAE6FD),
+    homeStatDistanceWave: Color(0xFF93C5FD),
+    homeStatDistanceIcon: Color(0xFF0284C7),
+    homeStatActiveTimeGradient: LinearGradient(
+      colors: [Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStatActiveTimeBorder: Color(0xFFBBF7D0),
+    homeStatActiveTimeWave: Color(0xFF86EFAC),
+    homeStatActiveTimeIcon: Color(0xFF16A34A),
+    homeGpsPillBg: Color(0xFFDCFCE7),
+    homeGpsPillText: Color(0xFF15803D),
+    homeMapBg: Color(0xFFF1F5F0),
+    homeMapRoad: Colors.white,
+    homeMapPark: Color(0xFFE2EED9),
+    homeMapRouteGlow: Color(0xFF84CC16),
+    homeMapOverlayBarBg: Color(0xF5FFFFFF),
+    homeMapOverlayBarBorder: Color(0xFFE5EDE0),
+    homeWeeklyBarNormal: Color(0xFF84CC16),
+    homeWeeklyBarHighlight: LinearGradient(
+      colors: [Color(0xFF0F5B2E), Color(0xFF17703A)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+    homeTooltipBg: Color(0xFF2E7D32),
+    homeTooltipText: Colors.white,
+    homeStreakBannerGradient: LinearGradient(
+      colors: [Color(0xFFF0FDF4), Color(0xFFE4F4D0)],
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+    ),
+    homeStreakPillBg: Color(0xFF15803D),
+    homeStreakPillText: Colors.white,
   );
 
   /// Dark Mode Design Tokens
@@ -449,6 +598,69 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     profileMenuBmiAccent: Color(0xFFC084FC),
     profileMenuReportsIconHolder: Color(0xFF0F2C3D),
     profileMenuReportsAccent: Color(0xFF38BDF8),
+    // Home Screen
+    homeWordmarkTracker: Color(0xFFA3E635),
+    homePremiumPillBg: Color(0xFF16251A),
+    homePremiumPillBorder: Color(0x80F59E0B),
+    homePremiumPillText: Color(0xFFFBBF24),
+    homeHeaderBtnBg: Color(0xFF12341F),
+    homeHeaderBtnBorder: Color(0x33A3E635),
+    homeHeaderBtnIcon: Colors.white,
+    homeStepsCardGradient: LinearGradient(
+      colors: [Color(0xFF0B331A), Color(0xFF072111)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStepsProgressFill: Color(0xFFA3E635),
+    homeStepsProgressBarTrack: Color(0x28FFFFFF),
+    homeStepsRingTrack: Color(0x20A3E635),
+    homeStatCaloriesGradient: LinearGradient(
+      colors: [Color(0xFF26190F), Color(0xFF1A110A)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStatCaloriesBorder: Color(0x55F59E0B),
+    homeStatCaloriesWave: Color(0x66F59E0B),
+    homeStatCaloriesIcon: Color(0xFFFF8A3D),
+    homeStatDistanceGradient: LinearGradient(
+      colors: [Color(0xFF0B2233), Color(0xFF071724)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStatDistanceBorder: Color(0x5538BDF8),
+    homeStatDistanceWave: Color(0x6638BDF8),
+    homeStatDistanceIcon: Color(0xFF38BDF8),
+    homeStatActiveTimeGradient: LinearGradient(
+      colors: [Color(0xFF0D2919), Color(0xFF081C10)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ),
+    homeStatActiveTimeBorder: Color(0x554ADE80),
+    homeStatActiveTimeWave: Color(0x664ADE80),
+    homeStatActiveTimeIcon: Color(0xFF4ADE80),
+    homeGpsPillBg: Color(0xFF12341F),
+    homeGpsPillText: Color(0xFFA3E635),
+    homeMapBg: Color(0xFF0A1C12),
+    homeMapRoad: Color(0xFF132B1D),
+    homeMapPark: Color(0xFF0F3820),
+    homeMapRouteGlow: Color(0xFFA3E635),
+    homeMapOverlayBarBg: Color(0xF50B2215),
+    homeMapOverlayBarBorder: Color(0x33A3E635),
+    homeWeeklyBarNormal: Color(0xFF4ADE80),
+    homeWeeklyBarHighlight: LinearGradient(
+      colors: [Color(0xFFA3E635), Color(0xFF65A30D)],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    ),
+    homeTooltipBg: Color(0xFFA3E635),
+    homeTooltipText: Color(0xFF07130D),
+    homeStreakBannerGradient: LinearGradient(
+      colors: [Color(0xFF0E2F1B), Color(0xFF0A2214)],
+      begin: Alignment.centerLeft,
+      end: Alignment.centerRight,
+    ),
+    homeStreakPillBg: Color(0xFFA3E635),
+    homeStreakPillText: Color(0xFF07130D),
   );
 
   @override
@@ -549,6 +761,45 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
     Color? profileMenuBmiAccent,
     Color? profileMenuReportsIconHolder,
     Color? profileMenuReportsAccent,
+    // Home Screen
+    Color? homeWordmarkTracker,
+    Color? homePremiumPillBg,
+    Color? homePremiumPillBorder,
+    Color? homePremiumPillText,
+    Color? homeHeaderBtnBg,
+    Color? homeHeaderBtnBorder,
+    Color? homeHeaderBtnIcon,
+    LinearGradient? homeStepsCardGradient,
+    Color? homeStepsProgressFill,
+    Color? homeStepsProgressBarTrack,
+    Color? homeStepsRingTrack,
+    LinearGradient? homeStatCaloriesGradient,
+    Color? homeStatCaloriesBorder,
+    Color? homeStatCaloriesWave,
+    Color? homeStatCaloriesIcon,
+    LinearGradient? homeStatDistanceGradient,
+    Color? homeStatDistanceBorder,
+    Color? homeStatDistanceWave,
+    Color? homeStatDistanceIcon,
+    LinearGradient? homeStatActiveTimeGradient,
+    Color? homeStatActiveTimeBorder,
+    Color? homeStatActiveTimeWave,
+    Color? homeStatActiveTimeIcon,
+    Color? homeGpsPillBg,
+    Color? homeGpsPillText,
+    Color? homeMapBg,
+    Color? homeMapRoad,
+    Color? homeMapPark,
+    Color? homeMapRouteGlow,
+    Color? homeMapOverlayBarBg,
+    Color? homeMapOverlayBarBorder,
+    Color? homeWeeklyBarNormal,
+    LinearGradient? homeWeeklyBarHighlight,
+    Color? homeTooltipBg,
+    Color? homeTooltipText,
+    LinearGradient? homeStreakBannerGradient,
+    Color? homeStreakPillBg,
+    Color? homeStreakPillText,
   }) {
     return AppColorsExtension(
       background: background ?? this.background,
@@ -647,6 +898,45 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       profileMenuBmiAccent: profileMenuBmiAccent ?? this.profileMenuBmiAccent,
       profileMenuReportsIconHolder: profileMenuReportsIconHolder ?? this.profileMenuReportsIconHolder,
       profileMenuReportsAccent: profileMenuReportsAccent ?? this.profileMenuReportsAccent,
+      // Home Screen
+      homeWordmarkTracker: homeWordmarkTracker ?? this.homeWordmarkTracker,
+      homePremiumPillBg: homePremiumPillBg ?? this.homePremiumPillBg,
+      homePremiumPillBorder: homePremiumPillBorder ?? this.homePremiumPillBorder,
+      homePremiumPillText: homePremiumPillText ?? this.homePremiumPillText,
+      homeHeaderBtnBg: homeHeaderBtnBg ?? this.homeHeaderBtnBg,
+      homeHeaderBtnBorder: homeHeaderBtnBorder ?? this.homeHeaderBtnBorder,
+      homeHeaderBtnIcon: homeHeaderBtnIcon ?? this.homeHeaderBtnIcon,
+      homeStepsCardGradient: homeStepsCardGradient ?? this.homeStepsCardGradient,
+      homeStepsProgressFill: homeStepsProgressFill ?? this.homeStepsProgressFill,
+      homeStepsProgressBarTrack: homeStepsProgressBarTrack ?? this.homeStepsProgressBarTrack,
+      homeStepsRingTrack: homeStepsRingTrack ?? this.homeStepsRingTrack,
+      homeStatCaloriesGradient: homeStatCaloriesGradient ?? this.homeStatCaloriesGradient,
+      homeStatCaloriesBorder: homeStatCaloriesBorder ?? this.homeStatCaloriesBorder,
+      homeStatCaloriesWave: homeStatCaloriesWave ?? this.homeStatCaloriesWave,
+      homeStatCaloriesIcon: homeStatCaloriesIcon ?? this.homeStatCaloriesIcon,
+      homeStatDistanceGradient: homeStatDistanceGradient ?? this.homeStatDistanceGradient,
+      homeStatDistanceBorder: homeStatDistanceBorder ?? this.homeStatDistanceBorder,
+      homeStatDistanceWave: homeStatDistanceWave ?? this.homeStatDistanceWave,
+      homeStatDistanceIcon: homeStatDistanceIcon ?? this.homeStatDistanceIcon,
+      homeStatActiveTimeGradient: homeStatActiveTimeGradient ?? this.homeStatActiveTimeGradient,
+      homeStatActiveTimeBorder: homeStatActiveTimeBorder ?? this.homeStatActiveTimeBorder,
+      homeStatActiveTimeWave: homeStatActiveTimeWave ?? this.homeStatActiveTimeWave,
+      homeStatActiveTimeIcon: homeStatActiveTimeIcon ?? this.homeStatActiveTimeIcon,
+      homeGpsPillBg: homeGpsPillBg ?? this.homeGpsPillBg,
+      homeGpsPillText: homeGpsPillText ?? this.homeGpsPillText,
+      homeMapBg: homeMapBg ?? this.homeMapBg,
+      homeMapRoad: homeMapRoad ?? this.homeMapRoad,
+      homeMapPark: homeMapPark ?? this.homeMapPark,
+      homeMapRouteGlow: homeMapRouteGlow ?? this.homeMapRouteGlow,
+      homeMapOverlayBarBg: homeMapOverlayBarBg ?? this.homeMapOverlayBarBg,
+      homeMapOverlayBarBorder: homeMapOverlayBarBorder ?? this.homeMapOverlayBarBorder,
+      homeWeeklyBarNormal: homeWeeklyBarNormal ?? this.homeWeeklyBarNormal,
+      homeWeeklyBarHighlight: homeWeeklyBarHighlight ?? this.homeWeeklyBarHighlight,
+      homeTooltipBg: homeTooltipBg ?? this.homeTooltipBg,
+      homeTooltipText: homeTooltipText ?? this.homeTooltipText,
+      homeStreakBannerGradient: homeStreakBannerGradient ?? this.homeStreakBannerGradient,
+      homeStreakPillBg: homeStreakPillBg ?? this.homeStreakPillBg,
+      homeStreakPillText: homeStreakPillText ?? this.homeStreakPillText,
     );
   }
 
@@ -753,6 +1043,45 @@ class AppColorsExtension extends ThemeExtension<AppColorsExtension> {
       profileMenuBmiAccent: Color.lerp(profileMenuBmiAccent, other.profileMenuBmiAccent, t)!,
       profileMenuReportsIconHolder: Color.lerp(profileMenuReportsIconHolder, other.profileMenuReportsIconHolder, t)!,
       profileMenuReportsAccent: Color.lerp(profileMenuReportsAccent, other.profileMenuReportsAccent, t)!,
+      // Home Screen
+      homeWordmarkTracker: Color.lerp(homeWordmarkTracker, other.homeWordmarkTracker, t)!,
+      homePremiumPillBg: Color.lerp(homePremiumPillBg, other.homePremiumPillBg, t)!,
+      homePremiumPillBorder: Color.lerp(homePremiumPillBorder, other.homePremiumPillBorder, t)!,
+      homePremiumPillText: Color.lerp(homePremiumPillText, other.homePremiumPillText, t)!,
+      homeHeaderBtnBg: Color.lerp(homeHeaderBtnBg, other.homeHeaderBtnBg, t)!,
+      homeHeaderBtnBorder: Color.lerp(homeHeaderBtnBorder, other.homeHeaderBtnBorder, t)!,
+      homeHeaderBtnIcon: Color.lerp(homeHeaderBtnIcon, other.homeHeaderBtnIcon, t)!,
+      homeStepsCardGradient: LinearGradient.lerp(homeStepsCardGradient, other.homeStepsCardGradient, t)!,
+      homeStepsProgressFill: Color.lerp(homeStepsProgressFill, other.homeStepsProgressFill, t)!,
+      homeStepsProgressBarTrack: Color.lerp(homeStepsProgressBarTrack, other.homeStepsProgressBarTrack, t)!,
+      homeStepsRingTrack: Color.lerp(homeStepsRingTrack, other.homeStepsRingTrack, t)!,
+      homeStatCaloriesGradient: LinearGradient.lerp(homeStatCaloriesGradient, other.homeStatCaloriesGradient, t)!,
+      homeStatCaloriesBorder: Color.lerp(homeStatCaloriesBorder, other.homeStatCaloriesBorder, t)!,
+      homeStatCaloriesWave: Color.lerp(homeStatCaloriesWave, other.homeStatCaloriesWave, t)!,
+      homeStatCaloriesIcon: Color.lerp(homeStatCaloriesIcon, other.homeStatCaloriesIcon, t)!,
+      homeStatDistanceGradient: LinearGradient.lerp(homeStatDistanceGradient, other.homeStatDistanceGradient, t)!,
+      homeStatDistanceBorder: Color.lerp(homeStatDistanceBorder, other.homeStatDistanceBorder, t)!,
+      homeStatDistanceWave: Color.lerp(homeStatDistanceWave, other.homeStatDistanceWave, t)!,
+      homeStatDistanceIcon: Color.lerp(homeStatDistanceIcon, other.homeStatDistanceIcon, t)!,
+      homeStatActiveTimeGradient: LinearGradient.lerp(homeStatActiveTimeGradient, other.homeStatActiveTimeGradient, t)!,
+      homeStatActiveTimeBorder: Color.lerp(homeStatActiveTimeBorder, other.homeStatActiveTimeBorder, t)!,
+      homeStatActiveTimeWave: Color.lerp(homeStatActiveTimeWave, other.homeStatActiveTimeWave, t)!,
+      homeStatActiveTimeIcon: Color.lerp(homeStatActiveTimeIcon, other.homeStatActiveTimeIcon, t)!,
+      homeGpsPillBg: Color.lerp(homeGpsPillBg, other.homeGpsPillBg, t)!,
+      homeGpsPillText: Color.lerp(homeGpsPillText, other.homeGpsPillText, t)!,
+      homeMapBg: Color.lerp(homeMapBg, other.homeMapBg, t)!,
+      homeMapRoad: Color.lerp(homeMapRoad, other.homeMapRoad, t)!,
+      homeMapPark: Color.lerp(homeMapPark, other.homeMapPark, t)!,
+      homeMapRouteGlow: Color.lerp(homeMapRouteGlow, other.homeMapRouteGlow, t)!,
+      homeMapOverlayBarBg: Color.lerp(homeMapOverlayBarBg, other.homeMapOverlayBarBg, t)!,
+      homeMapOverlayBarBorder: Color.lerp(homeMapOverlayBarBorder, other.homeMapOverlayBarBorder, t)!,
+      homeWeeklyBarNormal: Color.lerp(homeWeeklyBarNormal, other.homeWeeklyBarNormal, t)!,
+      homeWeeklyBarHighlight: LinearGradient.lerp(homeWeeklyBarHighlight, other.homeWeeklyBarHighlight, t)!,
+      homeTooltipBg: Color.lerp(homeTooltipBg, other.homeTooltipBg, t)!,
+      homeTooltipText: Color.lerp(homeTooltipText, other.homeTooltipText, t)!,
+      homeStreakBannerGradient: LinearGradient.lerp(homeStreakBannerGradient, other.homeStreakBannerGradient, t)!,
+      homeStreakPillBg: Color.lerp(homeStreakPillBg, other.homeStreakPillBg, t)!,
+      homeStreakPillText: Color.lerp(homeStreakPillText, other.homeStreakPillText, t)!,
     );
   }
 }
