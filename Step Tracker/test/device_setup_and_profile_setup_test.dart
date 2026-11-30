@@ -80,4 +80,46 @@ void main() {
       expect(err, isNull, reason: 'Failed at size $size');
     }
   });
+
+  testWidgets('ProfileSetupScreen (Personal Info) renders cleanly in Dark mode across all viewports', (tester) async {
+    final sizes = [
+      const Size(320, 568),
+      const Size(360, 640),
+      const Size(360, 800),
+      const Size(375, 667),
+      const Size(390, 844),
+      const Size(412, 915),
+      const Size(430, 932),
+    ];
+
+    for (final size in sizes) {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            themeMode: ThemeMode.dark,
+            darkTheme: ThemeData.dark(),
+            home: const ProfileSetupScreen(),
+          ),
+        ),
+      );
+
+      await tester.pump();
+
+      expect(find.text('Personal Info'), findsOneWidget);
+      expect(find.text('Complete Setup'), findsOneWidget);
+      expect(find.text('Age'), findsOneWidget);
+      expect(find.text('Height'), findsOneWidget);
+      expect(find.text('Weight'), findsOneWidget);
+      expect(find.text('Step Length'), findsOneWidget);
+      expect(find.text('Daily Step Goal'), findsOneWidget);
+
+      final err = tester.takeException();
+      expect(err, isNull, reason: 'Dark mode failed at size $size');
+    }
+  });
 }

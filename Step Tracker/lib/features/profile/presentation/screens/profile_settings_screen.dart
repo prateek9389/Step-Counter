@@ -211,7 +211,7 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
               child: SwitchListTile(
                 value: _notificationsEnabled,
                 onChanged: _toggleNotifications,
-                activeColor: colors.limeAccent,
+                activeThumbColor: colors.limeAccent,
                 title: Text(
                   'Notifications',
                   style: TextStyle(
