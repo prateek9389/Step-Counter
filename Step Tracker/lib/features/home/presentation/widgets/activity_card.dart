@@ -39,17 +39,20 @@ class TodayActivityCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             child: Row(
               children: [
-                // Running sneaker image on the left
-                SizedBox(
-                  width: 65,
-                  height: 38,
-                  child: Image.asset(
-                    'assets/images/green_sneaker_transparent.png',
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.directions_run_rounded,
-                      size: 28,
-                      color: colors.limeAccent,
+                // Activity icon on the left
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(11),
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Image.asset(
+                      'assets/images/today_activity_icon.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        Icons.directions_walk_rounded,
+                        size: 28,
+                        color: colors.limeAccent,
+                      ),
                     ),
                   ),
                 ),
