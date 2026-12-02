@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../providers/auth_provider.dart';
 import '../../../../widgets/common/floating_page_header.dart';
 import '../../../../widgets/home/home_bottom_nav.dart';
 import 'controllers/profile_controller.dart';
@@ -58,6 +59,57 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       MaterialPageRoute(
         builder: (_) => const ProfileSettingsScreen(),
       ),
+    );
+  }
+
+  void _onLogout() {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        final colors = ctx.appColors;
+        return AlertDialog(
+          backgroundColor: colors.cardBackground,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          title: Text(
+            'Log Out',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: colors.textPrimary,
+              fontFamily: 'Outfit',
+            ),
+          ),
+          content: Text(
+            'Are you sure you want to log out of Step Tracker?',
+            style: TextStyle(color: colors.textSecondary, fontFamily: 'Inter'),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text('Cancel', style: TextStyle(color: colors.textSecondary)),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                Navigator.pop(ctx);
+                try {
+                  await ref.read(firebaseAuthServiceProvider).signOut();
+                } catch (_) {}
+                if (mounted) {
+                  Navigator.of(context)
+                      .pushNamedAndRemoveUntil('/login', (route) => false);
+                }
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.redAccent,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text('Log Out'),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -345,6 +397,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               ),
                             );
                           },
+                        ),
+                      ),
+                    ),
+
+                    const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                    // 6. Log Out Card
+                    SliverToBoxAdapter(
+                      child: _buildAnimatedSection(
+                        4,
+                        ProfileMenuCard(
+                          title: 'Log Out',
+                          subtitle: 'Sign out of your Step Tracker account',
+                          icon: Icons.logout_rounded,
+                          iconHolderColor: Colors.redAccent.withValues(
+                            alpha: isDark ? 0.16 : 0.10,
+                          ),
+                          iconColor: Colors.redAccent,
+                          titleColor: Colors.redAccent,
+                          chevronColor: Colors.redAccent.withValues(alpha: 0.7),
+                          onTap: _onLogout,
                         ),
                       ),
                     ),

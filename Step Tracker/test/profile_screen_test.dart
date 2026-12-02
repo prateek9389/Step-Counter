@@ -1,9 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:stride_ai/theme/app_theme.dart';
-import 'package:stride_ai/features/profile/presentation/profile_screen.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:stride_ai/features/profile/data/profile_local_repository.dart';
+import 'package:stride_ai/features/profile/domain/models/profile_models.dart';
 import 'package:stride_ai/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:stride_ai/features/profile/presentation/profile_screen.dart';
+import 'package:stride_ai/theme/app_theme.dart';
+
+class _TestProfileRepo extends ProfileLocalRepository {
+  UserProfileData _stored;
+  _TestProfileRepo(this._stored) : super();
+
+  @override
+  UserProfileData getProfile() => _stored;
+
+  @override
+  Future<void> saveProfile(UserProfileData profile) async {
+    _stored = profile;
+  }
+}
 
 void main() {
   const viewports = [
@@ -13,6 +28,23 @@ void main() {
     Size(412, 915), // Pixel 7 / 8
     Size(430, 932), // iPhone 14 / 15 Pro Max
   ];
+
+  const sampleProfile = UserProfileData(
+    name: 'Prateek Kumar',
+    email: 'prateekkumar7120@gmail.com',
+    level: 1,
+    heightCm: 178.0,
+    weightKg: 74.0,
+    age: 26,
+    gender: 'Male',
+    dailyStepGoal: 10000,
+  );
+
+  List<Override> profileOverrides() => [
+        profileLocalRepositoryProvider.overrideWithValue(
+          _TestProfileRepo(sampleProfile),
+        ),
+      ];
 
   group('ProfileScreen Multi-Viewport & Layout Tests', () {
     for (final size in viewports) {
@@ -25,6 +57,7 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: profileOverrides(),
             child: MaterialApp(
               theme: AppTheme.lightTheme,
               themeMode: ThemeMode.light,
@@ -59,8 +92,8 @@ void main() {
         expect(find.text('Goal (Steps)'), findsOneWidget);
         expect(find.text('10,000'), findsOneWidget);
 
-        // On compact screens, scroll down to reveal menu cards
-        if (size.height <= 600) {
+        // Scroll to reveal menu cards & Logout button on smaller screens
+        if (size.height <= 800) {
           await tester.drag(
             find.byType(CustomScrollView),
             const Offset(0, -350),
@@ -68,7 +101,7 @@ void main() {
           await tester.pumpAndSettle();
         }
 
-        // List Cards
+        // List Cards & Logout
         expect(find.text('Weight History & BMI'), findsOneWidget);
         expect(find.text('Current BMI: 23.4 (Normal)'), findsOneWidget);
         expect(find.text('Weekly Health Reports'), findsOneWidget);
@@ -76,9 +109,10 @@ void main() {
           find.text('AI health summaries and fitness trends.'),
           findsOneWidget,
         );
+        expect(find.text('Log Out'), findsOneWidget);
 
         // Bottom nav
-        expect(find.text('Profile'), findsWidgets); // label + bottom nav
+        expect(find.text('Profile'), findsWidgets);
       });
 
       testWidgets(
@@ -90,6 +124,7 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: profileOverrides(),
             child: MaterialApp(
               darkTheme: AppTheme.darkTheme,
               themeMode: ThemeMode.dark,
@@ -102,22 +137,16 @@ void main() {
 
         expect(tester.takeException(), isNull);
 
-        // Header verification
         expect(find.text('Your Profile'), findsOneWidget);
-
-        // Profile Hero Card verification
         expect(find.text('Prateek Kumar'), findsOneWidget);
         expect(find.text('prateekkumar7120@gmail.com'), findsOneWidget);
         expect(find.text('Level 1'), findsOneWidget);
-
-        // Diagnostic tiles
-        expect(find.text('Physical Diagnostics'), findsOneWidget);
         expect(find.text('178 cm'), findsOneWidget);
         expect(find.text('74.0 kg'), findsOneWidget);
         expect(find.text('26 y / Male'), findsOneWidget);
         expect(find.text('10,000'), findsOneWidget);
 
-        if (size.height <= 600) {
+        if (size.height <= 800) {
           await tester.drag(
             find.byType(CustomScrollView),
             const Offset(0, -350),
@@ -128,6 +157,7 @@ void main() {
         expect(find.text('Weight History & BMI'), findsOneWidget);
         expect(find.text('Current BMI: 23.4 (Normal)'), findsOneWidget);
         expect(find.text('Weekly Health Reports'), findsOneWidget);
+        expect(find.text('Log Out'), findsOneWidget);
       });
     }
   });
@@ -141,6 +171,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: profileOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             themeMode: ThemeMode.light,
@@ -160,29 +191,21 @@ void main() {
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
 
-      // Modal bottom sheet should be open
       expect(find.text('Edit Diagnostics'), findsOneWidget);
       expect(find.text('Save Diagnostics'), findsOneWidget);
 
-      // Change Weight to 80.0 and Height to 180
       final heightField = find.widgetWithText(TextFormField, '178');
       await tester.enterText(heightField, '180');
 
       final weightField = find.widgetWithText(TextFormField, '74.0');
       await tester.enterText(weightField, '80.0');
 
-      // Tap Save
       await tester.tap(find.text('Save Diagnostics'));
       await tester.pumpAndSettle();
 
-      // Bottom sheet closed
       expect(find.text('Edit Diagnostics'), findsNothing);
-
-      // Diagnostic tiles should now be updated
       expect(find.text('180 cm'), findsOneWidget);
       expect(find.text('80.0 kg'), findsOneWidget);
-
-      // BMI recalculated: 80 / (1.80 * 1.80) = 24.7 (Normal)
       expect(find.text('Current BMI: 24.7 (Normal)'), findsOneWidget);
     });
 
@@ -194,6 +217,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: profileOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             themeMode: ThemeMode.light,
@@ -204,11 +228,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Tap settings button
       await tester.tap(find.byIcon(Icons.settings_rounded));
       await tester.pumpAndSettle();
 
-      // Settings screen should be visible
       expect(find.text('Settings'), findsWidgets);
     });
 
@@ -220,6 +242,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: profileOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             themeMode: ThemeMode.light,
@@ -230,12 +253,10 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Tap Weight History card
       await tester.tap(find.text('Weight History & BMI'));
       await tester.pumpAndSettle();
 
-      // Weight History screen should be opened
-      expect(find.text('Weight Trend (Past 6 Months)'), findsOneWidget);
+      expect(find.text('Current Weight Log'), findsOneWidget);
     });
   });
 }

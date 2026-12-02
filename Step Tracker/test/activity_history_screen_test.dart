@@ -1,8 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:stride_ai/theme/app_theme.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:stride_ai/features/activity/presentation/activity_history_screen.dart';
+import 'package:stride_ai/models/daily_stat.dart';
+import 'package:stride_ai/models/walk_session.dart';
+import 'package:stride_ai/providers/stats_provider.dart';
+import 'package:stride_ai/providers/step_provider.dart' as sp;
+import 'package:stride_ai/providers/walk_provider.dart';
+import 'package:stride_ai/theme/app_theme.dart';
+
+class _FakeStepNotifier extends sp.StepNotifier {
+  _FakeStepNotifier(sp.StepState initial) : super() {
+    state = initial;
+  }
+}
 
 void main() {
   const viewports = [
@@ -13,9 +24,86 @@ void main() {
     Size(430, 932), // iPhone 14 / 15 Pro Max
   ];
 
+  final now = DateTime.now();
+  final today = DateTime(now.year, now.month, now.day);
+  final monday = today.subtract(Duration(days: today.weekday - 1));
+
+  List<Override> realDataOverrides() {
+    final sampleStats = <DailyStat>[
+      DailyStat(
+        dateId: 'mon',
+        uid: 'u1',
+        date: monday,
+        steps: 10000,
+        distanceKm: 7.5,
+        calories: 420,
+        activeMinutes: 80,
+        walkingTimeSeconds: 4800,
+        goalCompleted: true,
+      ),
+      if (!today.isAtSameMomentAs(monday))
+        DailyStat(
+          dateId: 'today',
+          uid: 'u1',
+          date: today,
+          steps: 6420,
+          distanceKm: 4.9,
+          calories: 280,
+          activeMinutes: 52,
+          walkingTimeSeconds: 3120,
+          goalCompleted: false,
+        ),
+    ];
+
+    final sampleWalks = <WalkSession>[
+      WalkSession(
+        id: 'walk_01',
+        uid: 'u1',
+        trackingStatus: TrackingStatus.completed,
+        startTime: DateTime(today.year, today.month, today.day, 13, 28),
+        steps: 8246,
+        distanceKm: 6.2,
+        calories: 412,
+        durationSeconds: 4320,
+        route: const [],
+      ),
+      WalkSession(
+        id: 'walk_02',
+        uid: 'u1',
+        trackingStatus: TrackingStatus.completed,
+        startTime: DateTime(monday.year, monday.month, monday.day, 7, 16),
+        steps: 9540,
+        distanceKm: 7.1,
+        calories: 486,
+        durationSeconds: 5280,
+        route: const [],
+      ),
+    ];
+
+    return [
+      sp.stepProvider.overrideWith(
+        (ref) => _FakeStepNotifier(
+          sp.StepState(
+            todaySteps: 6420,
+            todayDistanceKm: 4.9,
+            todayCalories: 280,
+            activeMinutes: 52,
+            currentStreak: 2,
+            currentPaceMinKm: 10.5,
+            currentSpeedKmH: 5.6,
+            weeklySteps: [10000, 0, 0, 0, 0, 0, 0],
+          ),
+        ),
+      ),
+      allDailyStatsStreamProvider.overrideWith((ref) => Stream.value(sampleStats)),
+      walkHistoryStreamProvider.overrideWith((ref) => Stream.value(sampleWalks)),
+    ];
+  }
+
   group('ActivityHistoryScreen UI & Multi-Viewport Tests', () {
     for (final size in viewports) {
-      testWidgets('Renders cleanly without overflow in Light mode at ${size.width}x${size.height}',
+      testWidgets(
+          'Renders cleanly without overflow in Light mode at ${size.width}x${size.height}',
           (WidgetTester tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
@@ -23,6 +111,7 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: realDataOverrides(),
             child: MaterialApp(
               theme: AppTheme.lightTheme,
               themeMode: ThemeMode.light,
@@ -35,32 +124,19 @@ void main() {
 
         expect(tester.takeException(), isNull);
 
-        // Core elements verification
         expect(find.text('Activity History'), findsOneWidget);
         expect(find.text('Your walking journey & progress'), findsOneWidget);
         expect(find.text('This Week'), findsOneWidget);
-        expect(find.text('36,420'), findsOneWidget);
-        expect(find.text('steps'), findsWidgets);
-        expect(find.text('72% of 50,000 steps'), findsOneWidget);
-        expect(find.text('28.4 km'), findsOneWidget);
-        expect(find.text('1,860 kcal'), findsOneWidget);
-        expect(find.text('5 h 42 min'), findsOneWidget);
-
-        // Weekdays chips
-        expect(find.text('Mon'), findsOneWidget);
-        expect(find.text('Thu'), findsWidgets); // chip + card date badge
+        expect(find.text('Mon'), findsWidgets);
         expect(find.text('Sun'), findsOneWidget);
-
-        // Daily Activity
         expect(find.text('Daily Activity'), findsOneWidget);
         expect(find.text('Newest First'), findsOneWidget);
         expect(find.text('Afternoon Walk'), findsOneWidget);
-
-        // Floating bottom nav
         expect(find.text('Activity'), findsWidgets);
       });
 
-      testWidgets('Renders cleanly without overflow in Dark mode at ${size.width}x${size.height}',
+      testWidgets(
+          'Renders cleanly without overflow in Dark mode at ${size.width}x${size.height}',
           (WidgetTester tester) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1.0;
@@ -68,6 +144,7 @@ void main() {
 
         await tester.pumpWidget(
           ProviderScope(
+            overrides: realDataOverrides(),
             child: MaterialApp(
               darkTheme: AppTheme.darkTheme,
               themeMode: ThemeMode.dark,
@@ -80,17 +157,37 @@ void main() {
 
         expect(tester.takeException(), isNull);
 
-        // Core elements verification
         expect(find.text('Activity History'), findsOneWidget);
         expect(find.text('This Week'), findsOneWidget);
-        expect(find.text('36,420'), findsOneWidget);
         expect(find.text('Daily Activity'), findsOneWidget);
         expect(find.text('Afternoon Walk'), findsOneWidget);
       });
     }
   });
 
-  group('ActivityHistoryScreen User Interactions', () {
+  group('ActivityHistoryScreen Empty Real State & Interactions', () {
+    testWidgets('Shows 0 stats and empty state when user has no recorded walks',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const ActivityHistoryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('0.0 km'), findsOneWidget);
+      expect(find.text('No activities recorded for this date'), findsOneWidget);
+      expect(find.text('36,420'), findsNothing);
+    });
+
     testWidgets('Period selector switches tabs smoothly', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
@@ -98,6 +195,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: realDataOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const ActivityHistoryScreen(),
@@ -106,24 +204,24 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap 'Month'
       await tester.tap(find.text('Month'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // Tap 'Day'
       await tester.tap(find.text('Day'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Day selector chip selection and week navigator tap', (tester) async {
+    testWidgets('Day selector chip selection and week navigator tap',
+        (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: realDataOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const ActivityHistoryScreen(),
@@ -132,14 +230,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap previous week button
       final prevBtn = find.byTooltip('Previous week');
       expect(prevBtn, findsOneWidget);
       await tester.tap(prevBtn);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
 
-      // Tap next week button
       final nextBtn = find.byTooltip('Next week');
       expect(nextBtn, findsOneWidget);
       await tester.tap(nextBtn);
@@ -154,6 +250,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: realDataOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const ActivityHistoryScreen(),
@@ -162,7 +259,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap sort dropdown
       await tester.tap(find.text('Newest First'));
       await tester.pumpAndSettle();
 
@@ -176,13 +272,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Tapping activity card opens details bottom modal', (tester) async {
+    testWidgets('Tapping activity card opens details bottom modal',
+        (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: realDataOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: const ActivityHistoryScreen(),
@@ -194,7 +292,6 @@ void main() {
       await tester.tap(find.text('Afternoon Walk'));
       await tester.pumpAndSettle();
 
-      // Details modal appeared
       expect(find.text('Afternoon Walk'), findsWidgets);
       expect(find.text('Walking'), findsWidgets);
       expect(tester.takeException(), isNull);

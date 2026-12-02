@@ -110,7 +110,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final profile = ref.watch(profileControllerProvider);
 
     final userName =
-        profile.name.isNotEmpty ? profile.name : 'Prateek Kumar';
+        profile.name.isNotEmpty ? profile.name : 'Runner';
     final greetingText = _getGreeting();
 
     return AnnotatedRegion<SystemUiOverlayStyle>(

@@ -6,7 +6,7 @@ import '../core/constants/firebase_constants.dart';
 
 class ChallengeRepository {
   final FirestoreService _service = FirestoreService();
-  final FirebaseFirestore _db = FirebaseFirestore.instance;
+  FirebaseFirestore get _db => FirebaseFirestore.instance;
 
   Stream<List<Challenge>> streamAllChallenges() {
     return _service.collectionStream<Challenge>(

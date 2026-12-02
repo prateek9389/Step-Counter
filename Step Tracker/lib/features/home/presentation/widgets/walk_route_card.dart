@@ -22,16 +22,25 @@ class WalkRouteCard extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     List<GeoPoint> routePoints = const [];
+    double routeDistanceKm = stats.distanceKm;
+    int routeMinutes = stats.activeMinutes;
+    int routeCalories = stats.calories;
     try {
       final activeWalk = ref.watch(activeWalkStreamProvider).value;
       if (activeWalk != null && activeWalk.route.isNotEmpty) {
         routePoints = activeWalk.route;
+        routeDistanceKm = activeWalk.distanceKm;
+        routeMinutes = activeWalk.durationSeconds ~/ 60;
+        routeCalories = activeWalk.calories;
       } else {
         final history = ref.watch(walkHistoryStreamProvider).value;
         if (history != null && history.isNotEmpty) {
           for (final w in history) {
             if (w.route.isNotEmpty) {
               routePoints = w.route;
+              routeDistanceKm = w.distanceKm;
+              routeMinutes = w.durationSeconds ~/ 60;
+              routeCalories = w.calories;
               break;
             }
           }
@@ -91,7 +100,7 @@ class WalkRouteCard extends ConsumerWidget {
                     ),
                     const SizedBox(width: 8),
 
-                    // "GPS Tracked" pill
+                    // "GPS Tracked" / "No Route Yet" pill
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
@@ -109,17 +118,23 @@ class WalkRouteCard extends ConsumerWidget {
                             height: 6,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: colors.homeGpsPillText,
+                              color: routePoints.isNotEmpty
+                                  ? colors.homeGpsPillText
+                                  : colors.textMuted,
                             ),
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            'GPS Tracked',
+                            routePoints.isNotEmpty
+                                ? 'GPS Tracked'
+                                : 'No Route Yet',
                             style: TextStyle(
                               fontSize: 10.5,
                               fontWeight: FontWeight.bold,
                               fontFamily: 'Outfit',
-                              color: colors.homeGpsPillText,
+                              color: routePoints.isNotEmpty
+                                  ? colors.homeGpsPillText
+                                  : colors.textSecondary,
                             ),
                           ),
                         ],
@@ -180,7 +195,7 @@ class WalkRouteCard extends ConsumerWidget {
                                 child: _buildMetricItem(
                                   icon: Icons.edit_road_rounded,
                                   value:
-                                      '${stats.distanceKm.toStringAsFixed(1)} km',
+                                      '${routeDistanceKm.toStringAsFixed(1)} km',
                                   textColor: colors.textPrimary,
                                   iconColor: colors.textSecondary,
                                 ),
@@ -189,7 +204,7 @@ class WalkRouteCard extends ConsumerWidget {
                               Expanded(
                                 child: _buildMetricItem(
                                   icon: Icons.access_time_rounded,
-                                  value: '${stats.activeMinutes} min',
+                                  value: '$routeMinutes min',
                                   textColor: colors.textPrimary,
                                   iconColor: colors.textSecondary,
                                 ),
@@ -198,7 +213,7 @@ class WalkRouteCard extends ConsumerWidget {
                               Expanded(
                                 child: _buildMetricItem(
                                   icon: Icons.local_fire_department_rounded,
-                                  value: '${stats.calories} kcal',
+                                  value: '$routeCalories kcal',
                                   textColor: colors.textPrimary,
                                   iconColor: colors.textSecondary,
                                 ),

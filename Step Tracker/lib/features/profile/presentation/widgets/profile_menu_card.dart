@@ -10,6 +10,8 @@ class ProfileMenuCard extends StatelessWidget {
   final Color iconHolderColor;
   final Color iconColor;
   final VoidCallback onTap;
+  final Color? titleColor;
+  final Color? chevronColor;
 
   const ProfileMenuCard({
     super.key,
@@ -19,6 +21,8 @@ class ProfileMenuCard extends StatelessWidget {
     required this.iconHolderColor,
     required this.iconColor,
     required this.onTap,
+    this.titleColor,
+    this.chevronColor,
   });
 
   @override
@@ -85,7 +89,7 @@ class ProfileMenuCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 15.5,
                             fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
+                            color: titleColor ?? colors.textPrimary,
                             fontFamily: 'Outfit',
                           ),
                           maxLines: 1,
@@ -115,7 +119,7 @@ class ProfileMenuCard extends StatelessWidget {
                 Icon(
                   Icons.chevron_right_rounded,
                   size: 22,
-                  color: colors.textSecondary.withValues(alpha: 0.7),
+                  color: chevronColor ?? colors.textSecondary.withValues(alpha: 0.7),
                 ),
               ],
             ),

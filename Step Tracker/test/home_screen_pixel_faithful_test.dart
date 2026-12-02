@@ -1,8 +1,25 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:stride_ai/theme/app_theme.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:stride_ai/features/home/presentation/home_screen.dart';
+import 'package:stride_ai/features/profile/data/profile_local_repository.dart';
+import 'package:stride_ai/features/profile/domain/models/profile_models.dart';
+import 'package:stride_ai/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:stride_ai/providers/step_provider.dart' as sp;
+import 'package:stride_ai/theme/app_theme.dart';
+
+class _TestProfileRepo extends ProfileLocalRepository {
+  final UserProfileData _profile;
+  _TestProfileRepo(this._profile) : super();
+  @override
+  UserProfileData getProfile() => _profile;
+}
+
+class _FakeStepNotifier extends sp.StepNotifier {
+  _FakeStepNotifier(sp.StepState initial) : super() {
+    state = initial;
+  }
+}
 
 void main() {
   const viewports = [
@@ -12,6 +29,32 @@ void main() {
     Size(412, 915), // Pixel 7 / 8
     Size(430, 932), // iPhone Pro Max
   ];
+
+  List<Override> populatedOverrides() => [
+        profileLocalRepositoryProvider.overrideWithValue(
+          _TestProfileRepo(
+            const UserProfileData(
+              name: 'Prateek Kumar',
+              email: 'prateek@example.com',
+              dailyStepGoal: 10000,
+            ),
+          ),
+        ),
+        sp.stepProvider.overrideWith(
+          (ref) => _FakeStepNotifier(
+            sp.StepState(
+              todaySteps: 6842,
+              todayDistanceKm: 4.8,
+              todayCalories: 312,
+              activeMinutes: 52,
+              currentStreak: 5,
+              currentPaceMinKm: 10.8,
+              currentSpeedKmH: 5.5,
+              weeklySteps: const [4200, 5800, 7100, 10248, 4900, 6100, 7800],
+            ),
+          ),
+        ),
+      ];
 
   group('HomeScreen Multi-Viewport Layout Tests (Light Mode)', () {
     for (final size in viewports) {
@@ -24,6 +67,7 @@ void main() {
 
           await tester.pumpWidget(
             ProviderScope(
+              overrides: populatedOverrides(),
               child: MaterialApp(
                 theme: AppTheme.lightTheme,
                 themeMode: ThemeMode.light,
@@ -80,12 +124,11 @@ void main() {
           expect(find.text('Weekly Progress'), findsOneWidget);
           expect(find.text('View More'), findsOneWidget);
           expect(find.text('10,000 steps'), findsOneWidget);
-          expect(find.text('12,346 steps'), findsOneWidget);
+          expect(find.text('10,248 steps'), findsOneWidget);
 
           // AI Coach & Next Challenge
           expect(find.text('AI Coach'), findsOneWidget);
           expect(find.text('Next Challenge'), findsOneWidget);
-          expect(find.text('57%'), findsOneWidget);
 
           // Streak Banner
           expect(find.text('Keep the Streak! 🔥'), findsOneWidget);
@@ -106,6 +149,7 @@ void main() {
 
           await tester.pumpWidget(
             ProviderScope(
+              overrides: populatedOverrides(),
               child: MaterialApp(
                 theme: AppTheme.darkTheme,
                 darkTheme: AppTheme.darkTheme,
@@ -119,26 +163,16 @@ void main() {
 
           expect(tester.takeException(), isNull);
 
-          // Header
           expect(find.text('Step'), findsOneWidget);
           expect(find.text('Tracker'), findsOneWidget);
           expect(find.text('Premium'), findsNothing);
-
-          // Greeting
           expect(find.text('Prateek Kumar 👋'), findsOneWidget);
-
-          // Steps Card
           expect(find.text("Today's Steps"), findsOneWidget);
           expect(find.text('6,842'), findsOneWidget);
           expect(find.text('68%'), findsOneWidget);
-
-          // KPI Stats
           expect(find.text('Calories'), findsOneWidget);
           expect(find.text('312'), findsOneWidget);
-          expect(find.text('Distance'), findsOneWidget);
-          expect(find.text('Active Time'), findsOneWidget);
 
-          // Scroll down to verify remaining sections
           await tester.drag(
             find.byType(CustomScrollView),
             const Offset(0, -600),
@@ -146,17 +180,10 @@ void main() {
           await tester.pump(const Duration(milliseconds: 400));
 
           expect(tester.takeException(), isNull);
-
-          // Weekly Progress
           expect(find.text('Weekly Progress'), findsOneWidget);
           expect(find.text('10,000 steps'), findsOneWidget);
-
-          // AI Coach & Challenge
           expect(find.text('AI Coach'), findsOneWidget);
           expect(find.text('Next Challenge'), findsOneWidget);
-          expect(find.text('57%'), findsOneWidget);
-
-          // Streak Banner
           expect(find.text('Keep the Streak! 🔥'), findsOneWidget);
           expect(find.text('5 Day Streak'), findsOneWidget);
         },
@@ -164,13 +191,39 @@ void main() {
     }
   });
 
-  group('HomeScreen Interactivity & Navigation Callbacks', () {
+  group('HomeScreen Real Empty State & Interactivity', () {
+    testWidgets('Shows neutral real zeroes without mock data when uninitialized',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: AppTheme.lightTheme,
+            home: const HomeScreen(showBottomNav: true),
+          ),
+        ),
+      );
+
+      await tester.pump(const Duration(milliseconds: 1100));
+      expect(tester.takeException(), isNull);
+
+      expect(find.text('Runner 👋'), findsOneWidget);
+      expect(find.text('Prateek Kumar 👋'), findsNothing);
+      expect(find.text('0%'), findsOneWidget);
+      expect(find.text('No Route Yet'), findsOneWidget);
+      expect(find.text('6,842'), findsNothing);
+    });
+
     testWidgets('Triggers tab selection callbacks when tapping cards',
         (WidgetTester tester) async {
       int? tappedTab;
 
       await tester.pumpWidget(
         ProviderScope(
+          overrides: populatedOverrides(),
           child: MaterialApp(
             theme: AppTheme.lightTheme,
             home: HomeScreen(
@@ -185,13 +238,11 @@ void main() {
 
       await tester.pump(const Duration(milliseconds: 1100));
 
-      // Tap Today's Activity card -> switches to Activity tab (index 1)
       await tester.ensureVisible(find.text("Today's Activity"));
       await tester.tap(find.text("Today's Activity"));
       await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(1));
 
-      // Scroll down to reveal Weekly Progress, Next Challenge & Streak
       final scrollableFinder = find.descendant(
         of: find.byType(CustomScrollView),
         matching: find.byType(Scrollable),
@@ -201,11 +252,9 @@ void main() {
         200,
         scrollable: scrollableFinder,
       );
-      // Scroll past the floating bottom nav overlay so View More is unhindered
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Tap View More on Weekly Progress -> pushes WeeklyAnalyticsScreen
       await tester.tap(find.text('View More'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
@@ -214,7 +263,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      // Tap Next Challenge card -> switches to Challenges tab (index 3)
       await tester.scrollUntilVisible(
         find.text('Next Challenge'),
         200,
@@ -226,7 +274,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(3));
 
-      // Tap Streak banner -> switches to Challenges tab (index 3)
       await tester.scrollUntilVisible(
         find.text('5 Day Streak'),
         200,
@@ -238,7 +285,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(3));
 
-      // Tap Profile bottom nav item -> switches to Profile tab (index 4)
       await tester.tap(find.text('Profile'));
       await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(4));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_colors_extension.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/step_tracker_theme.dart';
 import '../../widgets/home/step_tracker_logo_icon.dart';
@@ -319,16 +320,33 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).extension<AppColorsExtension>();
+    final primaryTextColor =
+        colors?.textPrimary ?? (isDark ? Colors.white : StepTrackerColors.textPrimary);
+    final secondaryTextColor = colors?.textSecondary ??
+        (isDark ? const Color(0xFF9CA3AF) : StepTrackerColors.textSecondary);
+    final accentColor = isDark
+        ? (colors?.limeAccent ?? const Color(0xFFA3E635))
+        : (colors?.homeWordmarkTracker ?? const Color(0xFF1B7A34));
 
     return Scaffold(
       backgroundColor: isDark
-          ? const Color(0xFF0F172A)
+          ? (colors?.background ?? const Color(0xFF07130D))
           : StepTrackerColors.backgroundLightTop,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: isDark ? null : StepTrackerTheme.pageBackgroundGradient,
+          gradient: isDark
+              ? LinearGradient(
+                  colors: [
+                    colors?.background ?? const Color(0xFF07130D),
+                    colors?.backgroundGradientEnd ?? const Color(0xFF0B1F14),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : StepTrackerTheme.pageBackgroundGradient,
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -383,7 +401,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         ),
                         const SizedBox(width: 8),
                         RichText(
-                          text: const TextSpan(
+                          text: TextSpan(
                             children: [
                               TextSpan(
                                 text: 'Step',
@@ -391,7 +409,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'Outfit',
-                                  color: StepTrackerColors.textPrimary,
+                                  color: primaryTextColor,
                                 ),
                               ),
                               TextSpan(
@@ -400,7 +418,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                   fontSize: 20,
                                   fontWeight: FontWeight.w800,
                                   fontFamily: 'Outfit',
-                                  color: Color(0xFF0F766E),
+                                  color: accentColor,
                                 ),
                               ),
                             ],
@@ -681,13 +699,16 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           children: [
                             Checkbox(
                               value: _agreeToTerms,
-                              activeColor: const Color(0xFF0F766E),
-                              checkColor: Colors.white,
+                              activeColor: accentColor,
+                              checkColor:
+                                  isDark ? const Color(0xFF07130D) : Colors.white,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               side: BorderSide(
-                                color: isDark ? const Color(0xFF475569) : const Color(0xFFCBD5E1),
+                                color: isDark
+                                    ? const Color(0xFF475569)
+                                    : const Color(0xFFCBD5E1),
                                 width: 1.5,
                               ),
                               onChanged: (val) {
@@ -707,29 +728,29 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                                   text: TextSpan(
                                     style: TextStyle(
                                       fontSize: 13,
-                                      color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
+                                      color: secondaryTextColor,
                                       height: 1.4,
                                     ),
-                                    children: const [
-                                      TextSpan(text: 'I agree to the '),
+                                    children: [
+                                      const TextSpan(text: 'I agree to the '),
                                       TextSpan(
                                         text: 'Terms of Service',
                                         style: TextStyle(
-                                          color: Color(0xFF0F766E),
+                                          color: accentColor,
                                           fontWeight: FontWeight.bold,
                                           decoration: TextDecoration.underline,
                                         ),
                                       ),
-                                      TextSpan(text: ' & '),
+                                      const TextSpan(text: ' & '),
                                       TextSpan(
                                         text: 'Privacy Policy',
                                         style: TextStyle(
-                                          color: Color(0xFF0F766E),
+                                          color: accentColor,
                                           fontWeight: FontWeight.bold,
                                           decoration: TextDecoration.underline,
                                         ),
                                       ),
-                                      TextSpan(text: '.'),
+                                      const TextSpan(text: '.'),
                                     ],
                                   ),
                                 ),
@@ -799,28 +820,33 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 const SizedBox(height: 32),
 
                 // ── 5. Back to Login ─────────────────────────────────────────
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      'Already have an account?',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(),
-                      child: const Text(
-                        'Log In',
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        'Already have an account?',
                         style: TextStyle(
-                          color: Color(0xFF0F766E),
-                          fontWeight: FontWeight.bold,
                           fontSize: 14,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : StepTrackerColors.textSecondary,
                         ),
                       ),
-                    ),
-                  ],
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(),
+                        child: Text(
+                          'Log In',
+                          style: TextStyle(
+                            color: accentColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

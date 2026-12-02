@@ -1,11 +1,12 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../widgets/common/floating_page_header.dart';
 import '../controllers/profile_controller.dart';
 
-/// Weight History & BMI screen displaying BMI category and fl_chart line chart.
+/// Weight History & BMI screen displaying real BMI category and recorded weight chart.
 class WeightHistoryScreen extends ConsumerWidget {
   const WeightHistoryScreen({super.key});
 
@@ -14,6 +15,20 @@ class WeightHistoryScreen extends ConsumerWidget {
     final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final profile = ref.watch(userProfileControllerProvider);
+    final weightRecords = ref.watch(weightHistoryProvider);
+
+    final spots = List<FlSpot>.generate(
+      weightRecords.length,
+      (i) => FlSpot(i.toDouble(), weightRecords[i].weightKg),
+    );
+    final weights = weightRecords.map((r) => r.weightKg);
+    final minW = weights.reduce((a, b) => a < b ? a : b);
+    final maxW = weights.reduce((a, b) => a > b ? a : b);
+    final minY = (minW - 3.0).floorToDouble().clamp(20.0, 250.0);
+    final maxY = (maxW + 3.0).ceilToDouble();
+    final maxX = weightRecords.length > 1
+        ? (weightRecords.length - 1).toDouble()
+        : 1.0;
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -143,7 +158,9 @@ class WeightHistoryScreen extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Weight Trend (Past 6 Months)',
+                      weightRecords.length > 1
+                          ? 'Weight Trend (Recent Updates)'
+                          : 'Current Weight Log',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -179,13 +196,15 @@ class WeightHistoryScreen extends ConsumerWidget {
                                 showTitles: true,
                                 reservedSize: 24,
                                 getTitlesWidget: (val, meta) {
-                                  const months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
                                   final idx = val.toInt();
-                                  if (idx >= 0 && idx < months.length) {
+                                  if (val == idx.toDouble() &&
+                                      idx >= 0 &&
+                                      idx < weightRecords.length) {
                                     return Text(
-                                      months[idx],
+                                      DateFormat('MMM d')
+                                          .format(weightRecords[idx].date),
                                       style: TextStyle(
-                                        fontSize: 11,
+                                        fontSize: 10.5,
                                         color: colors.textSecondary,
                                       ),
                                     );
@@ -197,20 +216,13 @@ class WeightHistoryScreen extends ConsumerWidget {
                           ),
                           borderData: FlBorderData(show: false),
                           minX: 0,
-                          maxX: 5,
-                          minY: 70,
-                          maxY: 78,
+                          maxX: maxX,
+                          minY: minY,
+                          maxY: maxY,
                           lineBarsData: [
                             LineChartBarData(
-                              spots: const [
-                                FlSpot(0, 76.5),
-                                FlSpot(1, 75.8),
-                                FlSpot(2, 75.2),
-                                FlSpot(3, 74.6),
-                                FlSpot(4, 74.2),
-                                FlSpot(5, 74.0),
-                              ],
-                              isCurved: true,
+                              spots: spots,
+                              isCurved: spots.length > 2,
                               color: isDark ? colors.limeAccent : colors.primaryDarkGreenStart,
                               barWidth: 3,
                               isStrokeCapRound: true,

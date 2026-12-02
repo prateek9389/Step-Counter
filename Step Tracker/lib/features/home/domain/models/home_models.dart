@@ -6,11 +6,11 @@ class DailyStats {
   final int activeMinutes;
 
   const DailyStats({
-    this.steps = 6842,
+    this.steps = 0,
     this.goal = 10000,
-    this.calories = 312,
-    this.distanceKm = 4.8,
-    this.activeMinutes = 52,
+    this.calories = 0,
+    this.distanceKm = 0.0,
+    this.activeMinutes = 0,
   });
 
   double get percent => goal > 0 ? (steps / goal).clamp(0.0, 1.0) : 0.0;
@@ -72,22 +72,25 @@ class WeeklyStats {
   const WeeklyStats({
     required this.weekDays,
     this.goal = 10000,
-    this.bestDaySteps = 12346,
+    this.bestDaySteps = 0,
   });
 
-  static const WeeklyStats defaultStats = WeeklyStats(
-    weekDays: [
-      DailyStepRecord(dayName: 'Mon', steps: 4200),
-      DailyStepRecord(dayName: 'Tue', steps: 5800),
-      DailyStepRecord(dayName: 'Wed', steps: 7100),
-      DailyStepRecord(dayName: 'Thu', steps: 10248, isHighlighted: true),
-      DailyStepRecord(dayName: 'Fri', steps: 4900),
-      DailyStepRecord(dayName: 'Sat', steps: 6100),
-      DailyStepRecord(dayName: 'Sun', steps: 7800),
-    ],
-    goal: 10000,
-    bestDaySteps: 12346,
-  );
+  factory WeeklyStats.empty({int goal = 10000}) {
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    final todayIdx = DateTime.now().weekday - 1;
+    return WeeklyStats(
+      weekDays: List.generate(
+        7,
+        (i) => DailyStepRecord(
+          dayName: names[i],
+          steps: 0,
+          isHighlighted: i == todayIdx,
+        ),
+      ),
+      goal: goal,
+      bestDaySteps: 0,
+    );
+  }
 }
 
 class NextChallengeInfo {
@@ -96,12 +99,13 @@ class NextChallengeInfo {
   final int currentSteps;
 
   const NextChallengeInfo({
-    this.title = 'Walk 12,000 steps today',
-    this.targetSteps = 12000,
-    this.currentSteps = 6842,
+    this.title = 'Walk 5,000 steps today',
+    this.targetSteps = 5000,
+    this.currentSteps = 0,
   });
 
-  double get percent => targetSteps > 0 ? (currentSteps / targetSteps).clamp(0.0, 1.0) : 0.0;
+  double get percent =>
+      targetSteps > 0 ? (currentSteps / targetSteps).clamp(0.0, 1.0) : 0.0;
   int get percentInt => (percent * 100).round();
 }
 
@@ -110,7 +114,7 @@ class StreakInfo {
   final String label;
 
   const StreakInfo({
-    this.streakDays = 5,
-    this.label = '5 Day Streak',
+    this.streakDays = 0,
+    this.label = '0 Day Streak',
   });
 }

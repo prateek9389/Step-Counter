@@ -18,6 +18,8 @@ import 'screens/walk/live_tracking_screen.dart';
 import 'screens/dashboard/settings_screen.dart';
 import 'features/activity/presentation/activity_history_screen.dart';
 import 'features/challenges/presentation/challenges_screen.dart';
+import 'features/profile/data/profile_local_repository.dart';
+import 'features/profile/presentation/controllers/profile_controller.dart';
 import 'features/profile/presentation/profile_screen.dart';
 import 'services/notification_service.dart';
 import 'services/background_task_service.dart';
@@ -47,8 +49,13 @@ void main() async {
   }
 
   runApp(
-    const ProviderScope(
-      child: StrideAIApp(),
+    ProviderScope(
+      overrides: [
+        profileLocalRepositoryProvider.overrideWithValue(
+          ProfileLocalRepository(prefs),
+        ),
+      ],
+      child: const StrideAIApp(),
     ),
   );
 }

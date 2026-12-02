@@ -1,4 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../models/daily_stat.dart';
+import '../../../../models/walk_session.dart';
+import '../../../../providers/stats_provider.dart';
+import '../../../../providers/step_provider.dart';
+import '../../../../providers/walk_provider.dart';
+import '../../../profile/presentation/controllers/profile_controller.dart';
 import '../../data/activity_repository.dart';
 import '../../domain/models/activity_entry.dart';
 
@@ -49,77 +55,147 @@ class ActivityState {
 
 class ActivityNotifier extends StateNotifier<ActivityState> {
   final ActivityRepository _repository;
+  final Ref _ref;
 
-  ActivityNotifier(this._repository)
+  ActivityNotifier(this._repository, this._ref)
       : super(
-          ActivityState(
-            selectedPeriod: 'Week',
-            anchorDate: DateTime(2026, 11, 26),
-            selectedDay: DateTime(2026, 11, 26),
-            sortOrder: 'Newest First',
-            weekSummary: _repository.getWeekSummary(DateTime(2026, 11, 26)),
-            days: _repository.getDaysForWeek(DateTime(2026, 11, 26)),
-            activities: _repository.getFilteredActivities(
-              filterDate: null, // show all week activities or selected day
-              sortOrder: 'Newest First',
-            ),
-          ),
-        );
+          _buildInitialState(_repository),
+        ) {
+    _bindRealStreams();
+  }
+
+  static ActivityState _buildInitialState(ActivityRepository repository) {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final emptySteps = StepState(
+      todaySteps: 0,
+      todayDistanceKm: 0.0,
+      todayCalories: 0,
+      activeMinutes: 0,
+      currentStreak: 0,
+      currentPaceMinKm: 0.0,
+      currentSpeedKmH: 0.0,
+      weeklySteps: List.filled(7, 0),
+    );
+    return ActivityState(
+      selectedPeriod: 'Week',
+      anchorDate: today,
+      selectedDay: null,
+      sortOrder: 'Newest First',
+      weekSummary: repository.buildWeekSummary(
+        anchorDate: today,
+        dailyStats: const [],
+        stepState: emptySteps,
+      ),
+      days: repository.buildDaysForWeek(
+        anchorDate: today,
+        dailyStats: const [],
+        stepState: emptySteps,
+      ),
+      activities: const [],
+    );
+  }
+
+  void _bindRealStreams() {
+    _ref.listen<StepState>(
+      stepProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+    _ref.listen<AsyncValue<List<DailyStat>>>(
+      allDailyStatsStreamProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+    _ref.listen<AsyncValue<List<WalkSession>>>(
+      walkHistoryStreamProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+    _ref.listen<int>(
+      dailyStepGoalProvider,
+      (_, _) => _recompute(),
+      fireImmediately: true,
+    );
+  }
+
+  void _recompute({
+    DateTime? anchorDate,
+    DateTime? selectedDay,
+    bool clearSelectedDay = false,
+    String? sortOrder,
+  }) {
+    final nextAnchor = anchorDate ?? state.anchorDate;
+    final nextSelected =
+        clearSelectedDay ? null : (selectedDay ?? state.selectedDay);
+    final nextSort = sortOrder ?? state.sortOrder;
+
+    final stepState = _ref.read(stepProvider);
+    final dailyStats = _ref.read(allDailyStatsStreamProvider).value ?? const [];
+    final walks = _ref.read(walkHistoryStreamProvider).value ?? const [];
+    final goal = _ref.read(dailyStepGoalProvider);
+
+    final summary = _repository.buildWeekSummary(
+      anchorDate: nextAnchor,
+      dailyStats: dailyStats,
+      stepState: stepState,
+      dailyGoal: goal,
+    );
+    final days = _repository.buildDaysForWeek(
+      anchorDate: nextAnchor,
+      dailyStats: dailyStats,
+      stepState: stepState,
+    );
+    final activities = _repository.mapAndFilterWalks(
+      walks: walks,
+      filterDate: nextSelected,
+      sortOrder: nextSort,
+    );
+
+    state = state.copyWith(
+      anchorDate: nextAnchor,
+      selectedDay: nextSelected,
+      clearSelectedDay: clearSelectedDay,
+      sortOrder: nextSort,
+      weekSummary: summary,
+      days: days,
+      activities: activities,
+    );
+  }
 
   void selectPeriod(String period) {
     state = state.copyWith(selectedPeriod: period);
   }
 
   void selectDay(DateTime day) {
-    if (state.selectedDay != null &&
-        state.selectedDay!.year == day.year &&
-        state.selectedDay!.month == day.month &&
-        state.selectedDay!.day == day.day) {
-      // Keep selected or toggle
-      state = state.copyWith(clearSelectedDay: true);
+    final current = state.selectedDay;
+    if (current != null &&
+        current.year == day.year &&
+        current.month == day.month &&
+        current.day == day.day) {
+      _recompute(clearSelectedDay: true);
     } else {
-      state = state.copyWith(selectedDay: day);
+      _recompute(selectedDay: day);
     }
   }
 
   void previousWeek() {
     final newAnchor = state.anchorDate.subtract(const Duration(days: 7));
-    _updateWeek(newAnchor);
+    _recompute(anchorDate: newAnchor, clearSelectedDay: true);
   }
 
   void nextWeek() {
     final newAnchor = state.anchorDate.add(const Duration(days: 7));
-    _updateWeek(newAnchor);
+    _recompute(anchorDate: newAnchor, clearSelectedDay: true);
   }
 
   void setSortOrder(String sort) {
-    state = state.copyWith(
-      sortOrder: sort,
-      activities: _repository.getFilteredActivities(
-        filterDate: state.selectedDay,
-        sortOrder: sort,
-      ),
-    );
-  }
-
-  void _updateWeek(DateTime newAnchor) {
-    final summary = _repository.getWeekSummary(newAnchor);
-    final days = _repository.getDaysForWeek(newAnchor);
-    final activities = _repository.getFilteredActivities(
-      filterDate: state.selectedDay,
-      sortOrder: state.sortOrder,
-    );
-    state = state.copyWith(
-      anchorDate: newAnchor,
-      weekSummary: summary,
-      days: days,
-      activities: activities,
-    );
+    _recompute(sortOrder: sort);
   }
 }
 
 final activityControllerProvider =
     StateNotifierProvider<ActivityNotifier, ActivityState>((ref) {
   final repo = ref.watch(activityRepositoryProvider);
-  return ActivityNotifier(repo);
+  return ActivityNotifier(repo, ref);
 });

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
 import '../models/challenge.dart';
 import '../models/user_challenge.dart';
 import '../repositories/challenge_repository.dart';
@@ -11,6 +12,7 @@ final challengeRepositoryProvider = Provider<ChallengeRepository>((ref) {
 });
 
 final allGlobalChallengesStreamProvider = StreamProvider<List<Challenge>>((ref) {
+  if (Firebase.apps.isEmpty) return Stream.value([]);
   final repo = ref.watch(challengeRepositoryProvider);
   return repo.streamAllChallenges();
 });

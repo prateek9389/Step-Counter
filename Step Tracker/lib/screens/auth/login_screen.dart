@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_colors_extension.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/step_tracker_theme.dart';
 import '../../widgets/home/step_tracker_logo_icon.dart';
@@ -84,16 +85,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = Theme.of(context).extension<AppColorsExtension>();
+    final primaryTextColor =
+        colors?.textPrimary ?? (isDark ? Colors.white : StepTrackerColors.textPrimary);
+    final accentColor = isDark
+        ? (colors?.limeAccent ?? const Color(0xFFA3E635))
+        : (colors?.homeWordmarkTracker ?? const Color(0xFF1B7A34));
 
     return Scaffold(
       backgroundColor: isDark
-          ? const Color(0xFF0F172A)
+          ? (colors?.background ?? const Color(0xFF07130D))
           : StepTrackerColors.backgroundLightTop,
       body: Container(
         width: double.infinity,
         height: double.infinity,
         decoration: BoxDecoration(
-          gradient: isDark ? null : StepTrackerTheme.pageBackgroundGradient,
+          gradient: isDark
+              ? LinearGradient(
+                  colors: [
+                    colors?.background ?? const Color(0xFF07130D),
+                    colors?.backgroundGradientEnd ?? const Color(0xFF0B1F14),
+                  ],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : StepTrackerTheme.pageBackgroundGradient,
         ),
         child: SafeArea(
           child: SingleChildScrollView(
@@ -115,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(width: 10),
                     RichText(
-                      text: const TextSpan(
+                      text: TextSpan(
                         children: [
                           TextSpan(
                             text: 'Step',
@@ -123,7 +139,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               fontFamily: 'Outfit',
-                              color: StepTrackerColors.textPrimary,
+                              color: primaryTextColor,
                             ),
                           ),
                           TextSpan(
@@ -132,7 +148,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                               fontFamily: 'Outfit',
-                              color: Color(0xFF0F766E),
+                              color: accentColor,
                             ),
                           ),
                         ],
@@ -459,28 +475,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 const SizedBox(height: 36),
 
                 // ── 6. Bottom Navigation to Signup ────────────────────────────
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      "Don't have an account?",
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: isDark ? const Color(0xFF94A3B8) : StepTrackerColors.textSecondary,
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pushNamed('/signup'),
-                      child: const Text(
-                        'Sign Up',
+                Center(
+                  child: Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        "Don't have an account?",
                         style: TextStyle(
-                          color: Color(0xFF0F766E),
-                          fontWeight: FontWeight.bold,
                           fontSize: 14,
+                          color: isDark
+                              ? const Color(0xFF94A3B8)
+                              : StepTrackerColors.textSecondary,
                         ),
                       ),
-                    ),
-                  ],
+                      TextButton(
+                        onPressed: () =>
+                            Navigator.of(context).pushNamed('/signup'),
+                        child: Text(
+                          'Sign Up',
+                          style: TextStyle(
+                            color: accentColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -521,34 +543,40 @@ class _GoogleSignInButton extends StatelessWidget {
             ),
           ],
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Google 'G' icon representation
-            Container(
-              width: 24,
-              height: 24,
-              alignment: Alignment.center,
-              child: const Text(
-                'G',
-                style: TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF4285F4),
-                  fontFamily: 'sans-serif',
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // Google 'G' icon representation
+                Container(
+                  width: 24,
+                  height: 24,
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'G',
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF4285F4),
+                      fontFamily: 'sans-serif',
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 12),
+                Text(
+                  'Continue with Google',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 15,
+                    color: isDark ? Colors.white : StepTrackerColors.textPrimary,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 12),
-            Text(
-              'Continue with Google',
-              style: TextStyle(
-                fontWeight: FontWeight.w600,
-                fontSize: 15,
-                color: isDark ? Colors.white : StepTrackerColors.textPrimary,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -109,15 +109,17 @@ class WeeklyProgressCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: stats.weekDays.map((day) {
-                      final ratio = (day.steps / maxSteps).clamp(0.18, 1.0);
+                      final ratio = maxSteps > 0
+                          ? (day.steps / maxSteps).clamp(0.18, 1.0)
+                          : 0.18;
                       final barHeight = chartHeight * ratio;
 
                       return Expanded(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Tooltip for highlighted day
-                            if (day.isHighlighted)
+                            // Tooltip for highlighted day with steps > 0
+                            if (day.isHighlighted && day.steps > 0)
                               SizedBox(
                                 height: 20,
                                 child: FittedBox(
