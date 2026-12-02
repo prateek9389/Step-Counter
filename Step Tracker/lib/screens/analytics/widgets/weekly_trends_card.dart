@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:stride_ai/core/theme/app_colors_extension.dart';
 import 'package:stride_ai/providers/weekly_analytics_provider.dart';
 
 class WeeklyTrendsCard extends StatelessWidget {
@@ -20,73 +21,119 @@ class WeeklyTrendsCard extends StatelessWidget {
   }
 
   Widget _buildAveragesCard(BuildContext context) {
+    final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? Colors.white12 : Colors.grey[200]!;
+    final accent = isDark ? colors.limeAccent : colors.primaryDarkGreenStart;
 
-    final paceStr = state.avgDistance > 0 ? '${state.avgPace.toInt()}:${((state.avgPace - state.avgPace.toInt()) * 60).toInt().toString().padLeft(2, '0')}' : '0:00';
-    
+    final paceStr = state.avgDistance > 0
+        ? '${state.avgPace.toInt()}:${((state.avgPace - state.avgPace.toInt()) * 60).toInt().toString().padLeft(2, '0')}'
+        : '0:00';
+
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: colors.cardBorder,
+          width: colors.cardBorderWidth,
+        ),
+        boxShadow: isDark ? null : colors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Weekly Trends', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+          Text(
+            'Weekly Trends',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Outfit',
+              color: colors.textPrimary,
+            ),
+          ),
           const SizedBox(height: 16),
-          _buildDetailRow(isDark, Icons.directions_walk_rounded, const Color(0xFF6324D6), 'Avg. Steps', NumberFormat('#,###').format(state.avgSteps), ''),
-          _buildDetailRow(isDark, Icons.location_on_rounded, const Color(0xFF10B981), 'Avg. Distance', state.avgDistance.toStringAsFixed(1), 'km'),
-          _buildDetailRow(isDark, Icons.local_fire_department_rounded, const Color(0xFFF97316), 'Avg. Calories', NumberFormat('#,###').format(state.avgCalories), 'kcal'),
-          _buildDetailRow(isDark, Icons.speed_rounded, const Color(0xFF6324D6), 'Avg. Pace', paceStr, 'min/km'),
-          _buildDetailRow(isDark, Icons.speed_rounded, const Color(0xFF6324D6), 'Avg. Speed', state.avgSpeed.toStringAsFixed(1), 'km/h'),
+          _buildDetailRow(
+            colors,
+            Icons.directions_walk_rounded,
+            accent,
+            'Avg. Steps',
+            NumberFormat('#,###').format(state.avgSteps),
+            '',
+          ),
+          _buildDetailRow(
+            colors,
+            Icons.location_on_rounded,
+            colors.homeStatDistanceIcon,
+            'Avg. Distance',
+            state.avgDistance.toStringAsFixed(1),
+            'km',
+          ),
+          _buildDetailRow(
+            colors,
+            Icons.local_fire_department_rounded,
+            colors.homeStatCaloriesIcon,
+            'Avg. Calories',
+            NumberFormat('#,###').format(state.avgCalories),
+            'kcal',
+          ),
+          _buildDetailRow(
+            colors,
+            Icons.speed_rounded,
+            accent,
+            'Avg. Pace',
+            paceStr,
+            'min/km',
+          ),
+          _buildDetailRow(
+            colors,
+            Icons.speed_rounded,
+            accent,
+            'Avg. Speed',
+            state.avgSpeed.toStringAsFixed(1),
+            'km/h',
+          ),
         ],
       ),
     );
   }
 
   Widget _buildComparisonCard(BuildContext context) {
+    final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bgColor = isDark ? const Color(0xFF1E293B) : Colors.white;
-    final borderColor = isDark ? Colors.white12 : Colors.grey[200]!;
-    final primaryPurple = const Color(0xFF6324D6);
-    
+    final accent = isDark ? colors.limeAccent : colors.primaryDarkGreenStart;
+
     int maxSteps = 0;
-    for (var stat in state.currentWeekStats) {
+    for (final stat in state.currentWeekStats) {
       if (stat.steps > maxSteps) maxSteps = stat.steps;
     }
-    for (var stat in state.previousWeekStats) {
+    for (final stat in state.previousWeekStats) {
       if (stat.steps > maxSteps) maxSteps = stat.steps;
     }
 
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: bgColor,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: borderColor),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(isDark ? 0.2 : 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: colors.cardBorder,
+          width: colors.cardBorderWidth,
+        ),
+        boxShadow: isDark ? null : colors.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('This Week vs Last Week', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black87)),
+          Text(
+            'This Week vs Last Week',
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              fontFamily: 'Outfit',
+              color: colors.textPrimary,
+            ),
+          ),
           const SizedBox(height: 16),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -94,21 +141,69 @@ class WeeklyTrendsCard extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('This Week', style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : Colors.black54)),
-                  Text(NumberFormat('#,###').format(state.totalSteps), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: primaryPurple)),
+                  Text(
+                    'This Week',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontFamily: 'Inter',
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    NumberFormat('#,###').format(state.totalSteps),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Outfit',
+                      color: accent,
+                    ),
+                  ),
                 ],
               ),
               Row(
                 children: [
-                  Icon(state.stepsIncrease >= 0 ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded, color: state.stepsIncrease >= 0 ? const Color(0xFF10B981) : Colors.red, size: 24),
-                  Text('${state.stepsIncrease.abs().toStringAsFixed(1)}%', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: state.stepsIncrease >= 0 ? const Color(0xFF10B981) : Colors.red)),
+                  Icon(
+                    state.stepsIncrease >= 0
+                        ? Icons.arrow_drop_up_rounded
+                        : Icons.arrow_drop_down_rounded,
+                    color: state.stepsIncrease >= 0
+                        ? colors.homeStatActiveTimeIcon
+                        : const Color(0xFFEF4444),
+                    size: 24,
+                  ),
+                  Text(
+                    '${state.stepsIncrease.abs().toStringAsFixed(1)}%',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Outfit',
+                      color: state.stepsIncrease >= 0
+                          ? colors.homeStatActiveTimeIcon
+                          : const Color(0xFFEF4444),
+                    ),
+                  ),
                 ],
               ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text('Last Week', style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : Colors.black54)),
-                  Text(NumberFormat('#,###').format(state.prevTotalSteps), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: isDark ? Colors.white70 : Colors.black54)),
+                  Text(
+                    'Last Week',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontFamily: 'Inter',
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  Text(
+                    NumberFormat('#,###').format(state.prevTotalSteps),
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Outfit',
+                      color: colors.textSecondary,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -129,7 +224,7 @@ class WeeklyTrendsCard extends StatelessWidget {
                   LineChartBarData(
                     spots: _getSpots(state.previousWeekStats),
                     isCurved: true,
-                    color: isDark ? Colors.white24 : Colors.grey[300],
+                    color: colors.textMuted.withValues(alpha: 0.35),
                     barWidth: 2,
                     isStrokeCapRound: true,
                     dotData: const FlDotData(show: false),
@@ -137,24 +232,27 @@ class WeeklyTrendsCard extends StatelessWidget {
                   LineChartBarData(
                     spots: _getSpots(state.currentWeekStats),
                     isCurved: true,
-                    color: primaryPurple,
-                    barWidth: 2,
+                    color: accent,
+                    barWidth: 2.5,
                     isStrokeCapRound: true,
                     dotData: FlDotData(
                       show: true,
                       getDotPainter: (spot, percent, barData, index) {
                         return FlDotCirclePainter(
                           radius: 3,
-                          color: Colors.white,
-                          strokeWidth: 1.5,
-                          strokeColor: primaryPurple,
+                          color: colors.cardBackground,
+                          strokeWidth: 1.8,
+                          strokeColor: accent,
                         );
                       },
                     ),
                     belowBarData: BarAreaData(
                       show: true,
                       gradient: LinearGradient(
-                        colors: [primaryPurple.withOpacity(0.3), primaryPurple.withOpacity(0.0)],
+                        colors: [
+                          accent.withValues(alpha: 0.25),
+                          accent.withValues(alpha: 0.0),
+                        ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                       ),
@@ -170,10 +268,10 @@ class WeeklyTrendsCard extends StatelessWidget {
   }
 
   List<FlSpot> _getSpots(List<dynamic> stats) {
-    List<FlSpot> spots = [];
-    List<int> stepsArray = List.filled(7, 0);
-    for (var stat in stats) {
-      int index = stat.date.weekday - 1;
+    final List<FlSpot> spots = [];
+    final List<int> stepsArray = List.filled(7, 0);
+    for (final stat in stats) {
+      final int index = stat.date.weekday - 1;
       if (index >= 0 && index < 7) {
         stepsArray[index] = stat.steps;
       }
@@ -184,7 +282,14 @@ class WeeklyTrendsCard extends StatelessWidget {
     return spots;
   }
 
-  Widget _buildDetailRow(bool isDark, IconData icon, Color color, String label, String value, String unit) {
+  Widget _buildDetailRow(
+    AppColorsExtension colors,
+    IconData icon,
+    Color color,
+    String label,
+    String value,
+    String unit,
+  ) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12.0),
       child: Row(
@@ -194,18 +299,40 @@ class WeeklyTrendsCard extends StatelessWidget {
             children: [
               Icon(icon, color: color, size: 16),
               const SizedBox(width: 8),
-              Text(label, style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, fontSize: 13)),
+              Text(
+                label,
+                style: TextStyle(
+                  color: colors.textSecondary,
+                  fontSize: 13,
+                  fontFamily: 'Inter',
+                ),
+              ),
             ],
           ),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              Text(value, style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14, color: isDark ? Colors.white : Colors.black87)),
+              Text(
+                value,
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  fontFamily: 'Outfit',
+                  color: colors.textPrimary,
+                ),
+              ),
               if (unit.isNotEmpty) ...[
                 const SizedBox(width: 4),
-                Text(unit, style: TextStyle(fontSize: 11, color: isDark ? Colors.white54 : Colors.black54)),
-              ]
+                Text(
+                  unit,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontFamily: 'Inter',
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ],
             ],
           ),
         ],

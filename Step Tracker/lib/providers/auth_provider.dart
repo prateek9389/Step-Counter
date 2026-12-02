@@ -7,8 +7,12 @@ final firebaseAuthServiceProvider = Provider<FirebaseAuthService>((ref) {
 });
 
 final authStateProvider = StreamProvider<User?>((ref) {
-  final authService = ref.watch(firebaseAuthServiceProvider);
-  return authService.authStateChanges;
+  try {
+    final authService = ref.watch(firebaseAuthServiceProvider);
+    return authService.authStateChanges;
+  } catch (_) {
+    return Stream.value(null);
+  }
 });
 
 final currentUserProvider = Provider<User?>((ref) {

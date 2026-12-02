@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
 import 'package:permission_handler/permission_handler.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/shimmer_loader.dart';
+import 'package:speech_to_text/speech_to_text.dart' as stt;
+import '../../core/theme/app_colors_extension.dart';
 import '../../providers/ai_coach_provider.dart';
+import '../../widgets/shimmer_loader.dart';
 
 class AiCoachScreen extends ConsumerStatefulWidget {
   const AiCoachScreen({super.key});
@@ -39,13 +40,21 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
     _msgController.clear();
   }
 
-  void _toggleListening() async {
+  Future<void> _toggleListening() async {
+    const dangerColor = Color(0xFFEF4444);
+    const warningColor = Color(0xFFF59E0B);
+
     if (!_isListening) {
       final status = await Permission.microphone.request();
       if (status != PermissionStatus.granted) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Microphone permission is required to use voice input.'), backgroundColor: AppColors.danger),
+            const SnackBar(
+              content: Text(
+                'Microphone permission is required to use voice input.',
+              ),
+              backgroundColor: dangerColor,
+            ),
           );
         }
         return;
@@ -63,7 +72,10 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
             if (mounted) {
               setState(() => _isListening = false);
               ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Speech error: ${val.errorMsg}'), backgroundColor: AppColors.danger),
+                SnackBar(
+                  content: Text('Speech error: ${val.errorMsg}'),
+                  backgroundColor: dangerColor,
+                ),
               );
             }
           },
@@ -71,7 +83,12 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       } catch (e) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Could not initialize speech recognition. Please restart the app.'), backgroundColor: AppColors.danger),
+            const SnackBar(
+              content: Text(
+                'Could not initialize speech recognition. Please restart the app.',
+              ),
+              backgroundColor: dangerColor,
+            ),
           );
         }
         return;
@@ -91,7 +108,12 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
       } else {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Speech recognition is not available on this device.'), backgroundColor: AppColors.warning),
+            const SnackBar(
+              content: Text(
+                'Speech recognition is not available on this device.',
+              ),
+              backgroundColor: warningColor,
+            ),
           );
         }
       }
@@ -119,197 +141,382 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
     });
 
     final coachState = ref.watch(aiCoachProvider);
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final colors = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? colors.limeAccent : colors.primaryDarkGreenStart;
 
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    final screenHeight = MediaQuery.of(context).size.height;
-
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F172A) : Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        automaticallyImplyLeading: false,
-        title: Row(
-          children: [
-            IconButton(
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(),
-              icon: Icon(Icons.arrow_back_ios_new_rounded, color: isDark ? Colors.white : AppColors.textLight, size: 20),
-              onPressed: () => Navigator.of(context).pop(),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: isDark
+          ? SystemUiOverlayStyle.light.copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: colors.bottomNavBg,
+              systemNavigationBarIconBrightness: Brightness.light,
+            )
+          : SystemUiOverlayStyle.dark.copyWith(
+              statusBarColor: Colors.transparent,
+              systemNavigationBarColor: colors.bottomNavBg,
+              systemNavigationBarIconBrightness: Brightness.dark,
             ),
-            const SizedBox(width: 16),
-            CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.primary.withOpacity(0.2),
-              child: const Icon(Icons.psychology_rounded, color: AppColors.primary, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Scaffold(
+        backgroundColor: colors.background,
+        body: Container(
+          decoration: BoxDecoration(
+            color: colors.hasGradientBackground ? null : colors.background,
+            gradient: colors.hasGradientBackground
+                ? LinearGradient(
+                    colors: [colors.background, colors.backgroundGradientEnd],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  )
+                : null,
+          ),
+          child: SafeArea(
+            child: Column(
               children: [
-                Text(
-                  'Step Tracker Coach',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 16,
-                    color: isDark ? Colors.white : AppColors.textLight,
-                  ),
-                ),
-                Row(
-                  children: [
-                    Container(width: 6, height: 6, decoration: const BoxDecoration(color: AppColors.success, shape: BoxShape.circle)),
-                    const SizedBox(width: 6),
-                    const Text('Online', style: TextStyle(fontSize: 10, color: AppColors.textMutedDark, fontWeight: FontWeight.bold)),
-                  ],
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      body: Column(
-        children: [
-          Divider(color: isDark ? Colors.white10 : Colors.black12, height: 1),
-
-          // Chat Message List
-          Expanded(
-            child: ListView.builder(
-              controller: _scrollController,
-              padding: const EdgeInsets.all(20),
-              itemCount: coachState.messages.length,
-              itemBuilder: (context, idx) {
-                final msg = coachState.messages[idx];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 16.0),
+                // Header
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                   child: Row(
-                    mainAxisAlignment: msg.isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      if (!msg.isUser) ...[
-                        CircleAvatar(
-                          radius: 14,
-                          backgroundColor: AppColors.primary.withOpacity(0.2),
-                          child: const Icon(Icons.psychology_rounded, color: AppColors.primary, size: 16),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      Flexible(
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                          decoration: BoxDecoration(
-                            color: msg.isUser
-                                ? AppColors.primary
-                                : (isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9)),
-                            borderRadius: BorderRadius.only(
-                              topLeft: const Radius.circular(16),
-                              topRight: const Radius.circular(16),
-                              bottomLeft: msg.isUser ? const Radius.circular(16) : Radius.zero,
-                              bottomRight: msg.isUser ? Radius.zero : const Radius.circular(16),
+                      Material(
+                        color: colors.circleButtonBg,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: isDark
+                                  ? Border.all(
+                                      color: colors.cardBorder,
+                                      width: 1,
+                                    )
+                                  : null,
+                            ),
+                            child: Icon(
+                              Icons.arrow_back_rounded,
+                              color: colors.circleButtonIcon,
+                              size: 20,
                             ),
                           ),
-                          child: Text(
-                            msg.text,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Container(
+                        width: 42,
+                        height: 42,
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: colors.softGreenFill,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: colors.cardBorder,
+                            width: 1,
+                          ),
+                        ),
+                        child: Image.asset(
+                          'assets/images/robot_coach.png',
+                          fit: BoxFit.contain,
+                          errorBuilder: (_, _, _) => Icon(
+                            Icons.smart_toy_rounded,
+                            color: accent,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Step Tracker Coach',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 18,
+                                fontFamily: 'Outfit',
+                                color: colors.textPrimary,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 2),
+                            Row(
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: colors.limeAccent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  'Online',
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    fontFamily: 'Inter',
+                                    color: colors.textSecondary,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Divider(color: colors.cardBorder, height: 1),
+
+                // Chat Message List
+                Expanded(
+                  child: ListView.builder(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.all(20),
+                    itemCount: coachState.messages.length,
+                    itemBuilder: (context, idx) {
+                      final msg = coachState.messages[idx];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 16.0),
+                        child: Row(
+                          mainAxisAlignment: msg.isUser
+                              ? MainAxisAlignment.end
+                              : MainAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (!msg.isUser) ...[
+                              Container(
+                                width: 30,
+                                height: 30,
+                                padding: const EdgeInsets.all(4),
+                                decoration: BoxDecoration(
+                                  color: colors.softGreenFill,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: colors.cardBorder,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Image.asset(
+                                  'assets/images/robot_coach.png',
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    Icons.smart_toy_rounded,
+                                    color: accent,
+                                    size: 16,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 12,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: msg.isUser
+                                      ? colors.periodSelectedBg
+                                      : colors.cardBackground,
+                                  border: msg.isUser
+                                      ? null
+                                      : Border.all(
+                                          color: colors.cardBorder,
+                                          width: colors.cardBorderWidth,
+                                        ),
+                                  boxShadow: isDark ? null : colors.cardShadow,
+                                  borderRadius: BorderRadius.only(
+                                    topLeft: const Radius.circular(20),
+                                    topRight: const Radius.circular(20),
+                                    bottomLeft: msg.isUser
+                                        ? const Radius.circular(20)
+                                        : const Radius.circular(4),
+                                    bottomRight: msg.isUser
+                                        ? const Radius.circular(4)
+                                        : const Radius.circular(20),
+                                  ),
+                                ),
+                                child: Text(
+                                  msg.text,
+                                  style: TextStyle(
+                                    fontSize: 13.5,
+                                    fontFamily: 'Inter',
+                                    height: 1.45,
+                                    color: msg.isUser
+                                        ? colors.periodSelectedText
+                                        : colors.textPrimary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+
+                // Typing Loader Indicator
+                if (coachState.isTyping)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 8,
+                    ),
+                    child: Row(
+                      children: [
+                        const ShimmerLoader(
+                          width: 60,
+                          height: 28,
+                          borderRadius: 14,
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Typing...',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontFamily: 'Inter',
+                            color: colors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Suggested Chips
+                SizedBox(
+                  height: 44,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    itemCount: coachState.suggestions.length,
+                    itemBuilder: (context, idx) {
+                      final suggestion = coachState.suggestions[idx];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                        child: ActionChip(
+                          label: Text(
+                            suggestion,
                             style: TextStyle(
-                              fontSize: 13,
-                              height: 1.4,
-                              color: msg.isUser
-                                  ? (isDark ? Colors.black : Colors.white)
-                                  : (isDark ? Colors.white : AppColors.textLight),
+                              fontSize: 11.5,
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w600,
+                              color: colors.textPrimary,
+                            ),
+                          ),
+                          backgroundColor: colors.cardBackground,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: BorderSide(
+                              color: colors.cardBorder,
+                              width: colors.cardBorderWidth,
+                            ),
+                          ),
+                          onPressed: () => _sendMessage(suggestion),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+
+                // Message Input Field
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _msgController,
+                          style: TextStyle(
+                            color: colors.textPrimary,
+                            fontFamily: 'Inter',
+                            fontSize: 13.5,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: 'Ask your AI coach...',
+                            hintStyle: TextStyle(
+                              color: colors.textMuted,
+                              fontFamily: 'Inter',
+                              fontSize: 13.5,
+                            ),
+                            filled: true,
+                            fillColor: colors.cardBackground,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 18,
+                              vertical: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: colors.cardBorder,
+                                width: colors.cardBorderWidth,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: colors.cardBorder,
+                                width: colors.cardBorderWidth,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide(
+                                color: accent,
+                                width: 1.5,
+                              ),
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _isListening
+                                    ? Icons.mic_off_rounded
+                                    : Icons.mic_rounded,
+                                color: _isListening
+                                    ? const Color(0xFFEF4444)
+                                    : accent,
+                              ),
+                              onPressed: _toggleListening,
+                            ),
+                          ),
+                          onSubmitted: (_) => _sendMessage(),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Material(
+                        color: colors.periodSelectedBg,
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: () => _sendMessage(),
+                          child: SizedBox(
+                            width: 48,
+                            height: 48,
+                            child: Icon(
+                              Icons.send_rounded,
+                              color: colors.periodSelectedText,
+                              size: 20,
                             ),
                           ),
                         ),
                       ),
                     ],
                   ),
-                );
-              },
-            ),
-          ),
-
-          // Typing Loader Indicator
-          if (coachState.isTyping)
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-              child: Row(
-                children: [
-                  ShimmerLoader(width: 60, height: 28, borderRadius: 12),
-                  SizedBox(width: 8),
-                  Text('Typing...', style: TextStyle(fontSize: 10, color: AppColors.textMutedDark, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ),
-
-          // Suggested Chips
-          SizedBox(
-            height: 44,
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: coachState.suggestions.length,
-              itemBuilder: (context, idx) {
-                final suggestion = coachState.suggestions[idx];
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6.0),
-                  child: ActionChip(
-                    label: Text(
-                      suggestion,
-                      style: TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
-                        color: isDark ? Colors.white70 : AppColors.textSecondaryLight,
-                      ),
-                    ),
-                    backgroundColor: isDark ? const Color(0xFF131C2E) : const Color(0xFFF1F5F9),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
-                      side: BorderSide(color: isDark ? const Color(0xFF1E293B) : const Color(0xFFCBD5E1)),
-                    ),
-                    onPressed: () => _sendMessage(suggestion),
-                  ),
-                );
-              },
-            ),
-          ),
-          const SizedBox(height: 10),
-
-          // Message Input Field
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _msgController,
-                    style: TextStyle(color: isDark ? AppColors.textDark : AppColors.textLight, fontSize: 13),
-                    decoration: InputDecoration(
-                      hintText: 'Type your question...',
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          _isListening ? Icons.mic_off_rounded : Icons.mic_rounded,
-                          color: _isListening ? AppColors.danger : AppColors.primary,
-                        ),
-                        onPressed: _toggleListening,
-                      ),
-                    ),
-                    onSubmitted: (val) => _sendMessage(),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: AppColors.primary,
-                  child: IconButton(
-                    icon: const Icon(Icons.send_rounded, color: Colors.black),
-                    onPressed: () => _sendMessage(),
-                  ),
                 ),
               ],
             ),
           ),
-        ],
+        ),
       ),
     );
   }

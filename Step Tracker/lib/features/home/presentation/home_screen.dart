@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../widgets/home/home_bottom_nav.dart';
 import '../../../../screens/ai_coach/ai_coach_screen.dart';
+import '../../../../screens/analytics/weekly_analytics_screen.dart';
 import '../../../../screens/dashboard/notifications_screen.dart';
 import '../../profile/presentation/controllers/profile_controller.dart';
 import 'controllers/home_controller.dart';
@@ -324,7 +325,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                         4,
                         WeeklyProgressCard(
                           stats: weeklyStats,
-                          onViewMore: () => _navigateToTab(1, '/activity'),
+                          onViewMore: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const WeeklyAnalyticsScreen(),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),

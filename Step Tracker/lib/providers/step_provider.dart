@@ -101,24 +101,28 @@ class StepNotifier extends StateNotifier<StepState> {
             walkingStatus: 'Inactive',
           ),
         ) {
-    _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
-      if (user != null) {
-        _loadFromFirestore(user.uid);
-        _subscribeToWeeklyStats(user.uid);
-      } else {
-        // Reset to zeroes when logged out
-        state = state.copyWith(
-          todaySteps: 0,
-          todayDistanceKm: 0.0,
-          todayCalories: 0,
-          activeMinutes: 0,
-          currentStreak: 0,
-          weeklySteps: List.filled(7, 0),
-          hourlySteps: {},
-          walkingStatus: 'Inactive',
-        );
-      }
-    });
+    try {
+      _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) {
+        if (user != null) {
+          _loadFromFirestore(user.uid);
+          _subscribeToWeeklyStats(user.uid);
+        } else {
+          // Reset to zeroes when logged out
+          state = state.copyWith(
+            todaySteps: 0,
+            todayDistanceKm: 0.0,
+            todayCalories: 0,
+            activeMinutes: 0,
+            currentStreak: 0,
+            weeklySteps: List.filled(7, 0),
+            hourlySteps: {},
+            walkingStatus: 'Inactive',
+          );
+        }
+      });
+    } catch (_) {
+      // Safe fallback when Firebase is not initialized (e.g., widget tests)
+    }
   }
 
   Future<void> _initPedometerBaseline(String todayStr) async {

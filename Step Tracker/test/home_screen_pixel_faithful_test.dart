@@ -198,10 +198,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap View More on Weekly Progress -> switches to Activity tab (index 1)
+      // Tap View More on Weekly Progress -> pushes WeeklyAnalyticsScreen
       await tester.tap(find.text('View More'));
       await tester.pumpAndSettle();
-      expect(tappedTab, equals(1));
+      expect(find.text('Week Progress'), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
 
       // Tap Next Challenge card -> switches to Challenges tab (index 3)
       await tester.tap(find.text('Next Challenge'));

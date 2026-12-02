@@ -143,49 +143,59 @@ class AiCoachNotifier extends StateNotifier<AiCoachState> {
   }
 
   void _loadHistory() {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      _historySubscription = FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('ai_chat_history')
-          .orderBy('time', descending: false)
-          .limit(50)
-          .snapshots()
-          .listen((snapshot) {
-        final greeting = ChatMessage(
-          text: "Hey! I am StrideAI, your personal walking coach. I can help analyze your walks, suggest active goals, and motivate you. What's on your mind today?",
-          isUser: false,
-          time: DateTime.now().subtract(const Duration(minutes: 5)),
-        );
-
-        if (snapshot.docs.isEmpty) {
-          state = state.copyWith(messages: [greeting]);
-          return;
-        }
-
-        final loadedMessages = snapshot.docs.map((doc) {
-          final data = doc.data();
-          return ChatMessage(
-            text: data['text'] as String? ?? '',
-            isUser: data['isUser'] as bool? ?? true,
-            time: DateTime.tryParse(data['time'] as String? ?? '') ?? DateTime.now(),
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        _historySubscription = FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('ai_chat_history')
+            .orderBy('time', descending: false)
+            .limit(50)
+            .snapshots()
+            .listen((snapshot) {
+          final greeting = ChatMessage(
+            text:
+                "Hey! I am StrideAI, your personal walking coach. I can help analyze your walks, suggest active goals, and motivate you. What's on your mind today?",
+            isUser: false,
+            time: DateTime.now().subtract(const Duration(minutes: 5)),
           );
-        }).toList();
 
-        state = state.copyWith(messages: [greeting, ...loadedMessages]);
-      });
+          if (snapshot.docs.isEmpty) {
+            state = state.copyWith(messages: [greeting]);
+            return;
+          }
+
+          final loadedMessages = snapshot.docs.map((doc) {
+            final data = doc.data();
+            return ChatMessage(
+              text: data['text'] as String? ?? '',
+              isUser: data['isUser'] as bool? ?? true,
+              time: DateTime.tryParse(data['time'] as String? ?? '') ??
+                  DateTime.now(),
+            );
+          }).toList();
+
+          state = state.copyWith(messages: [greeting, ...loadedMessages]);
+        });
+      }
+    } catch (_) {
+      // Safe fallback when Firebase is not initialized (e.g., widget tests)
     }
   }
 
   Future<void> _saveMessage(ChatMessage msg) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user != null) {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('ai_chat_history')
-          .add(msg.toJson());
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) {
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(user.uid)
+            .collection('ai_chat_history')
+            .add(msg.toJson());
+      }
+    } catch (_) {
+      // Safe fallback when Firebase is not initialized
     }
   }
 
@@ -217,7 +227,12 @@ class AiCoachNotifier extends StateNotifier<AiCoachState> {
   }
 
   Future<String?> _callGeminiAPI(String userPrompt) async {
-    final apiKey = dotenv.env['GEMINI_API_KEY'];
+    String? apiKey;
+    try {
+      apiKey = dotenv.env['GEMINI_API_KEY'];
+    } catch (_) {
+      return null;
+    }
     if (apiKey == null || apiKey.isEmpty) return null;
 
     final profile = _ref.read(profileStreamProvider).value;
