@@ -622,7 +622,7 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
               children: [
                 // Scrollable content with floating header
                 FloatingScrollHeaderLayout(
-                  headerHeight: 90,
+                  headerHeight: 96,
                   header: const ChallengesHeader(),
                   bodyBuilder: (context, topInset) => CustomScrollView(
                     controller: _scrollController,

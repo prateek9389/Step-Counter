@@ -89,7 +89,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
               children: [
                 // Scrollable content with floating header
                 FloatingScrollHeaderLayout(
-                  headerHeight: 74,
+                  headerHeight: 100,
                   header: ActivityHeader(
                     onBack: _handleBack,
                     onSearch: () {
