@@ -15,71 +15,81 @@ class GreetingHero extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final artWidth = (screenWidth * 0.56).clamp(170.0, 250.0);
 
     return SizedBox(
-      height: 120,
+      height: 108,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Background Hiker Illustration (top right)
+          // Background Hiker Illustration flush on the bottom right
           Positioned(
             right: 0,
-            top: -10,
-            width: 200,
-            height: 130,
-            child: Image.asset(
-              isDark
-                  ? 'assets/images/dark/hiker_header.png'
-                  : 'assets/images/light/hiker_header.png',
-              fit: BoxFit.contain,
-              alignment: Alignment.topRight,
-              errorBuilder: (_, _, _) => const SizedBox(),
+            bottom: 0,
+            width: artWidth,
+            height: 98,
+            child: IgnorePointer(
+              child: Image.asset(
+                isDark
+                    ? 'assets/images/dark/hiker_header.png'
+                    : 'assets/images/light/hiker_header.png',
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomRight,
+                errorBuilder: (_, _, _) => const SizedBox(),
+              ),
             ),
           ),
 
-          // Greeting text column
+          // Greeting text column on the left
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
+            padding: const EdgeInsets.only(left: 20, right: 20, bottom: 6),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    greetingText,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Outfit',
-                      color: colors.textSecondary,
+              child: FractionallySizedBox(
+                widthFactor: 0.68,
+                alignment: Alignment.centerLeft,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      greetingText,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Outfit',
+                        color: colors.textSecondary,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${userName.isNotEmpty ? userName : 'Prateek Kumar'} 👋',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
-                      fontFamily: 'Outfit',
-                      letterSpacing: -0.4,
-                      color: colors.textPrimary,
+                    const SizedBox(height: 2),
+                    Text(
+                      '${userName.isNotEmpty ? userName : 'Prateek Kumar'} 👋',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        fontFamily: 'Outfit',
+                        letterSpacing: -0.4,
+                        color: colors.textPrimary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'Stay active, stay healthy!',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w500,
-                      fontFamily: 'Inter',
-                      color: colors.textSecondary,
+                    const SizedBox(height: 3),
+                    Text(
+                      'Stay active, stay healthy!',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                        fontFamily: 'Inter',
+                        color: colors.textSecondary,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

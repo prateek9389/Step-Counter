@@ -2,13 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart' hide ActivityType;
 import 'package:permission_handler/permission_handler.dart';
-import '../../theme/app_colors.dart';
-import '../../widgets/glass_card.dart';
-import '../../services/walk_service.dart';
+import '../../core/theme/app_colors_extension.dart';
 import '../../models/walk_activity.dart';
-import '../../services/permission_service.dart';
-import '../../services/gps_service.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/gps_service.dart';
+import '../../services/permission_service.dart';
+import '../../services/walk_service.dart';
 
 class WalkTab extends ConsumerStatefulWidget {
   const WalkTab({super.key});
@@ -20,7 +19,6 @@ class WalkTab extends ConsumerStatefulWidget {
 class _WalkTabState extends ConsumerState<WalkTab> {
   ActivityType _selectedType = ActivityType.outdoorWalk;
 
-  // Real-time sensor status shown on the status cards
   bool _gpsOk = false;
   bool _sensorOk = false;
 
@@ -31,131 +29,206 @@ class _WalkTabState extends ConsumerState<WalkTab> {
   }
 
   Future<void> _checkSensorStatus() async {
-    final gpsEnabled = await Geolocator.isLocationServiceEnabled();
-    final locPerm = await Geolocator.checkPermission();
-    final activityPerm = await Permission.activityRecognition.status;
+    try {
+      final gpsEnabled = await Geolocator.isLocationServiceEnabled();
+      final locPerm = await Geolocator.checkPermission();
+      final activityPerm = await Permission.activityRecognition.status;
 
-    if (!mounted) return;
-    setState(() {
-      _gpsOk = gpsEnabled &&
-          (locPerm == LocationPermission.always ||
-              locPerm == LocationPermission.whileInUse);
-      _sensorOk = activityPerm.isGranted;
-    });
+      if (!mounted) return;
+      setState(() {
+        _gpsOk = gpsEnabled &&
+            (locPerm == LocationPermission.always ||
+                locPerm == LocationPermission.whileInUse);
+        _sensorOk = activityPerm.isGranted;
+      });
+    } catch (_) {
+      // Safe fallback when platform channels are unavailable (e.g., tests)
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final colors = context.appColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? colors.limeAccent : colors.primaryDarkGreenStart;
 
     return Scaffold(
+      backgroundColor: colors.background,
       body: Container(
         decoration: BoxDecoration(
-          gradient: isDark ? AppColors.darkBgGradient : const LinearGradient(
-            colors: [Color(0xFFF1F5F9), Color(0xFFF8FAFC)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
+          color: colors.hasGradientBackground ? null : colors.background,
+          gradient: colors.hasGradientBackground
+              ? LinearGradient(
+                  colors: [colors.background, colors.backgroundGradientEnd],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : null,
         ),
         child: SafeArea(
+          bottom: false,
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24.0, 24.0, 24.0, 110.0),
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 110.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   'Record Workout',
-                  style: theme.textTheme.displayMedium?.copyWith(
+                  style: TextStyle(
+                    fontSize: 28,
                     fontFamily: 'Outfit',
                     fontWeight: FontWeight.bold,
+                    color: colors.textPrimary,
+                    letterSpacing: -0.4,
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
-                  'Select activity and start StrideAI telemetry tracking.',
-                  style: theme.textTheme.bodyMedium,
+                  'Select activity and start StepTracker telemetry tracking.',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontFamily: 'Inter',
+                    color: colors.textSecondary,
+                  ),
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 24),
 
                 // Signal and Sensor status indicators
                 Row(
                   children: [
                     Expanded(
                       child: _buildStatusCard(
+                        colors: colors,
+                        isDark: isDark,
                         icon: Icons.gps_fixed_rounded,
                         title: 'GPS Signal',
                         value: _gpsOk ? 'Ready' : 'Unavailable',
-                        color: _gpsOk ? AppColors.success : AppColors.danger,
+                        accentColor: _gpsOk
+                            ? colors.homeStatActiveTimeIcon
+                            : const Color(0xFFEF4444),
+                        holderBg: _gpsOk
+                            ? colors.softGreenFill
+                            : colors.statTileStreakTint,
                       ),
                     ),
-                    const SizedBox(width: 16),
+                    const SizedBox(width: 14),
                     Expanded(
                       child: _buildStatusCard(
+                        colors: colors,
+                        isDark: isDark,
                         icon: Icons.directions_walk_rounded,
                         title: 'Step Sensor',
                         value: _sensorOk ? 'Ready' : 'No Permission',
-                        color: _sensorOk ? AppColors.success : Colors.orange,
+                        accentColor: _sensorOk
+                            ? colors.homeStatActiveTimeIcon
+                            : colors.homeStatCaloriesIcon,
+                        holderBg: _sensorOk
+                            ? colors.softGreenFill
+                            : colors.statTileStreakTint,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 32),
+                const SizedBox(height: 26),
 
                 // Activity selection grid
                 Text(
                   'Choose Sport Category',
-                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Outfit',
+                    fontWeight: FontWeight.bold,
+                    color: colors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 GridView.count(
                   crossAxisCount: 2,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  crossAxisSpacing: 16,
-                  mainAxisSpacing: 16,
+                  crossAxisSpacing: 14,
+                  mainAxisSpacing: 14,
                   childAspectRatio: 1.4,
                   children: [
-                    _buildActivityTile(ActivityType.outdoorWalk, Icons.directions_walk_rounded, 'Outdoor Walk'),
-                    _buildActivityTile(ActivityType.indoorWalk, Icons.nordic_walking_rounded, 'Indoor Walk'),
-                    _buildActivityTile(ActivityType.running, Icons.directions_run_rounded, 'Running'),
-                    _buildActivityTile(ActivityType.hiking, Icons.terrain_rounded, 'Hiking'),
+                    _buildActivityTile(
+                      colors,
+                      isDark,
+                      accent,
+                      ActivityType.outdoorWalk,
+                      Icons.directions_walk_rounded,
+                      'Outdoor Walk',
+                    ),
+                    _buildActivityTile(
+                      colors,
+                      isDark,
+                      accent,
+                      ActivityType.indoorWalk,
+                      Icons.nordic_walking_rounded,
+                      'Indoor Walk',
+                    ),
+                    _buildActivityTile(
+                      colors,
+                      isDark,
+                      accent,
+                      ActivityType.running,
+                      Icons.directions_run_rounded,
+                      'Running',
+                    ),
+                    _buildActivityTile(
+                      colors,
+                      isDark,
+                      accent,
+                      ActivityType.hiking,
+                      Icons.terrain_rounded,
+                      'Hiking',
+                    ),
                   ],
                 ),
-                const SizedBox(height: 48),
+                const SizedBox(height: 36),
 
                 // Start button section
                 Center(
                   child: Column(
                     children: [
-                      // Large glowing pulse button
                       GestureDetector(
                         onTap: _onStartPressed,
                         child: Container(
-                          width: 130,
-                          height: 130,
+                          width: 132,
+                          height: 132,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            gradient: AppColors.primaryGradient,
+                            gradient: colors.homeWeeklyBarHighlight,
+                            border: Border.all(
+                              color: colors.limeAccent.withValues(
+                                alpha: isDark ? 0.65 : 0.45,
+                              ),
+                              width: 3,
+                            ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withValues(alpha: 0.4),
-                                blurRadius: 28,
-                                offset: const Offset(0, 10),
+                                color: accent.withValues(alpha: 0.35),
+                                blurRadius: 24,
+                                offset: const Offset(0, 8),
                               ),
                             ],
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.play_arrow_rounded, size: 50, color: Colors.black),
+                                Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 48,
+                                  color: colors.periodSelectedText,
+                                ),
                                 Text(
                                   'START',
                                   style: TextStyle(
                                     fontSize: 14,
+                                    fontFamily: 'Outfit',
                                     fontWeight: FontWeight.w900,
-                                    color: Colors.black,
+                                    color: colors.periodSelectedText,
                                     letterSpacing: 2,
                                   ),
                                 ),
@@ -168,7 +241,8 @@ class _WalkTabState extends ConsumerState<WalkTab> {
                       Text(
                         'Pace target calibrated to steps',
                         style: TextStyle(
-                          color: isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight,
+                          color: colors.textSecondary,
+                          fontFamily: 'Inter',
                           fontSize: 12,
                         ),
                       ),
@@ -187,26 +261,22 @@ class _WalkTabState extends ConsumerState<WalkTab> {
     final gpsService = ref.read(gpsServiceProvider);
     final permissionService = ref.read(permissionServiceProvider);
 
-    // 1. Request ACTIVITY_RECOGNITION permission (needed for step counting on
-    //    Android 10+ / iOS).  Do this BEFORE starting the pedometer.
     final activityStatus = await Permission.activityRecognition.request();
     if (!mounted) return;
     if (activityStatus.isPermanentlyDenied) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Step counting needs Activity Recognition permission. '  
+            'Step counting needs Activity Recognition permission. '
             'Please enable it in App Settings.',
           ),
-          backgroundColor: Colors.orange,
+          backgroundColor: Color(0xFFF59E0B),
           duration: Duration(seconds: 4),
         ),
       );
     }
-    // Update sensor status card to reflect the new permission state
     setState(() => _sensorOk = activityStatus.isGranted);
 
-    // 2. Check location permission
     var status = await permissionService.checkLocationPermission();
     if (status == LocationPermission.denied ||
         status == LocationPermission.unableToDetermine) {
@@ -215,33 +285,43 @@ class _WalkTabState extends ConsumerState<WalkTab> {
 
     if (!mounted) return;
     if (status == LocationPermission.deniedForever) {
+      final colors = context.appColors;
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final accent = isDark ? colors.limeAccent : colors.primaryDarkGreenStart;
+
       final proceed = await showDialog<bool>(
         context: context,
         barrierDismissible: false,
         builder: (context) => AlertDialog(
-          backgroundColor: const Color(0xFF0F172A),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          title: const Row(
+          backgroundColor: colors.cardBackground,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: colors.cardBorder),
+          ),
+          title: Row(
             children: [
-              Icon(Icons.settings_suggest_rounded, color: AppColors.accent),
-              SizedBox(width: 10),
-              Text(
-                'Settings Required',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 18,
+              Icon(Icons.settings_suggest_rounded, color: accent),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Settings Required',
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontFamily: 'Outfit',
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                  ),
                 ),
               ),
             ],
           ),
-          content: const Text(
+          content: Text(
             'Location permission has been permanently denied. '
-            'Please open StrideAI App Settings and manually '
+            'Please open StepTracker App Settings and manually '
             'enable Location permission to track your walk.',
             style: TextStyle(
-              color: AppColors.textSecondaryDark,
+              color: colors.textSecondary,
+              fontFamily: 'Inter',
               fontSize: 13,
               height: 1.4,
             ),
@@ -249,19 +329,26 @@ class _WalkTabState extends ConsumerState<WalkTab> {
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text(
+              child: Text(
                 'Cancel',
-                style: TextStyle(color: AppColors.textSecondaryDark),
+                style: TextStyle(color: colors.textSecondary),
               ),
             ),
             ElevatedButton(
               onPressed: () => Navigator.of(context).pop(true),
               style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary),
+                backgroundColor: colors.periodSelectedBg,
+                foregroundColor: colors.periodSelectedText,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
               child: const Text(
                 'Open Settings',
                 style: TextStyle(
-                    color: Colors.black, fontWeight: FontWeight.bold),
+                  fontFamily: 'Outfit',
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
@@ -274,37 +361,46 @@ class _WalkTabState extends ConsumerState<WalkTab> {
 
     if (status == LocationPermission.whileInUse ||
         status == LocationPermission.always) {
-      // 3. Check GPS service is on
-      bool serviceEnabled = await gpsService.isLocationServiceEnabled();
+      final bool serviceEnabled = await gpsService.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (!mounted) return;
+        final colors = context.appColors;
         final proceed = await showDialog<bool>(
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-            backgroundColor: const Color(0xFF0F172A),
+            backgroundColor: colors.cardBackground,
             shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(24)),
-            title: const Row(
+              borderRadius: BorderRadius.circular(24),
+              side: BorderSide(color: colors.cardBorder),
+            ),
+            title: Row(
               children: [
-                Icon(Icons.location_off_rounded, color: AppColors.secondary),
-                SizedBox(width: 10),
-                Text(
-                  'GPS is Disabled',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 18,
+                Icon(
+                  Icons.location_off_rounded,
+                  color: colors.homeStatCaloriesIcon,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'GPS is Disabled',
+                    style: TextStyle(
+                      color: colors.textPrimary,
+                      fontFamily: 'Outfit',
+                      fontWeight: FontWeight.bold,
+                      fontSize: 18,
+                    ),
                   ),
                 ),
               ],
             ),
-            content: const Text(
-              'StrideAI requires GPS Location Services to track your '
+            content: Text(
+              'StepTracker requires GPS Location Services to track your '
               'walking route, calculate average pace, and save your '
               'distance accurately. Please enable Location Services.',
               style: TextStyle(
-                color: AppColors.textSecondaryDark,
+                color: colors.textSecondary,
+                fontFamily: 'Inter',
                 fontSize: 13,
                 height: 1.4,
               ),
@@ -312,19 +408,26 @@ class _WalkTabState extends ConsumerState<WalkTab> {
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text(
+                child: Text(
                   'Cancel',
-                  style: TextStyle(color: AppColors.textSecondaryDark),
+                  style: TextStyle(color: colors.textSecondary),
                 ),
               ),
               ElevatedButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary),
+                  backgroundColor: colors.periodSelectedBg,
+                  foregroundColor: colors.periodSelectedText,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
                 child: const Text(
                   'Open Settings',
                   style: TextStyle(
-                      color: Colors.black, fontWeight: FontWeight.bold),
+                    fontFamily: 'Outfit',
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
               ),
             ],
@@ -335,10 +438,8 @@ class _WalkTabState extends ConsumerState<WalkTab> {
         return;
       }
 
-      // Update GPS status card
       setState(() => _gpsOk = true);
 
-      // 4. All good — start the walk
       final user = ref.read(currentUserProvider);
       if (user != null) {
         try {
@@ -358,36 +459,62 @@ class _WalkTabState extends ConsumerState<WalkTab> {
   }
 
   Widget _buildStatusCard({
+    required AppColorsExtension colors,
+    required bool isDark,
     required IconData icon,
     required String title,
     required String value,
-    required Color color,
+    required Color accentColor,
+    required Color holderBg,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return GlassCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      borderRadius: 18,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      decoration: BoxDecoration(
+        color: colors.cardBackground,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: colors.cardBorder,
+          width: colors.cardBorderWidth,
+        ),
+        boxShadow: isDark ? null : colors.cardShadow,
+      ),
       child: Row(
         children: [
-          Icon(icon, color: color, size: 22),
-          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: holderBg,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: accentColor, size: 18),
+          ),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(fontSize: 10, color: AppColors.textMutedDark, fontWeight: FontWeight.bold),
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontFamily: 'Inter',
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   value,
                   style: TextStyle(
-                    fontSize: 12,
+                    fontSize: 12.5,
+                    fontFamily: 'Outfit',
                     fontWeight: FontWeight.bold,
-                    color: isDark ? Colors.white : Colors.black,
+                    color: colors.textPrimary,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
@@ -397,46 +524,58 @@ class _WalkTabState extends ConsumerState<WalkTab> {
     );
   }
 
-  Widget _buildActivityTile(ActivityType type, IconData icon, String label) {
+  Widget _buildActivityTile(
+    AppColorsExtension colors,
+    bool isDark,
+    Color accent,
+    ActivityType type,
+    IconData icon,
+    String label,
+  ) {
     final isSelected = _selectedType == type;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return InkWell(
-      onTap: () => setState(() => _selectedType = type),
-      borderRadius: BorderRadius.circular(24),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        decoration: BoxDecoration(
-          color: isSelected
-              ? AppColors.primary.withValues(alpha: 0.12)
-              : (isDark ? const Color(0xFF161E2E) : Colors.white),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(
-            color: isSelected
-                ? AppColors.primary
-                : (isDark ? const Color(0x1AFFFFFF) : const Color(0xFFE2E8F0)),
-            width: isSelected ? 2.5 : 1.5,
-          ),
+    return Material(
+      color: isSelected ? colors.challengeDailyCardBg : colors.cardBackground,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(
+          color: isSelected ? accent : colors.cardBorder,
+          width: isSelected ? 2.0 : colors.cardBorderWidth,
         ),
+      ),
+      elevation: isDark ? 0 : 2,
+      shadowColor: const Color(0x0C0B2A17),
+      child: InkWell(
+        onTap: () => setState(() => _selectedType = type),
+        borderRadius: BorderRadius.circular(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 32,
-              color: isSelected
-                  ? AppColors.primary
-                  : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? colors.softGreenFill
+                    : (isDark
+                        ? colors.softGreenFill.withValues(alpha: 0.4)
+                        : const Color(0xFFF4F8EF)),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                icon,
+                size: 28,
+                color: isSelected ? accent : colors.textSecondary,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               label,
               style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-                color: isSelected
-                    ? AppColors.primary
-                    : (isDark ? AppColors.textSecondaryDark : AppColors.textSecondaryLight),
+                fontSize: 13.5,
+                fontFamily: 'Outfit',
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+                color: isSelected ? colors.textPrimary : colors.textSecondary,
               ),
             ),
           ],

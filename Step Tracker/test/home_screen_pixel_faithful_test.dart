@@ -32,14 +32,14 @@ void main() {
             ),
           );
 
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 1100));
 
           expect(tester.takeException(), isNull);
 
           // Header verification
           expect(find.text('Step'), findsOneWidget);
           expect(find.text('Tracker'), findsOneWidget);
-          expect(find.text('Premium'), findsOneWidget);
+          expect(find.text('Premium'), findsNothing);
 
           // Greeting verification
           expect(find.text('Prateek Kumar 👋'), findsOneWidget);
@@ -72,7 +72,7 @@ void main() {
             find.byType(CustomScrollView),
             const Offset(0, -600),
           );
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 400));
 
           expect(tester.takeException(), isNull);
 
@@ -115,14 +115,14 @@ void main() {
             ),
           );
 
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 1100));
 
           expect(tester.takeException(), isNull);
 
           // Header
           expect(find.text('Step'), findsOneWidget);
           expect(find.text('Tracker'), findsOneWidget);
-          expect(find.text('Premium'), findsOneWidget);
+          expect(find.text('Premium'), findsNothing);
 
           // Greeting
           expect(find.text('Prateek Kumar 👋'), findsOneWidget);
@@ -143,7 +143,7 @@ void main() {
             find.byType(CustomScrollView),
             const Offset(0, -600),
           );
-          await tester.pumpAndSettle();
+          await tester.pump(const Duration(milliseconds: 400));
 
           expect(tester.takeException(), isNull);
 
@@ -183,41 +183,64 @@ void main() {
         ),
       );
 
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 1100));
 
       // Tap Today's Activity card -> switches to Activity tab (index 1)
       await tester.ensureVisible(find.text("Today's Activity"));
       await tester.tap(find.text("Today's Activity"));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(1));
 
       // Scroll down to reveal Weekly Progress, Next Challenge & Streak
-      await tester.drag(
-        find.byType(CustomScrollView),
-        const Offset(0, -500),
+      final scrollableFinder = find.descendant(
+        of: find.byType(CustomScrollView),
+        matching: find.byType(Scrollable),
       );
-      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('View More'),
+        200,
+        scrollable: scrollableFinder,
+      );
+      // Scroll past the floating bottom nav overlay so View More is unhindered
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+      await tester.pump(const Duration(milliseconds: 300));
 
       // Tap View More on Weekly Progress -> pushes WeeklyAnalyticsScreen
       await tester.tap(find.text('View More'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Week Progress'), findsOneWidget);
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       // Tap Next Challenge card -> switches to Challenges tab (index 3)
+      await tester.scrollUntilVisible(
+        find.text('Next Challenge'),
+        200,
+        scrollable: scrollableFinder,
+      );
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -160));
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('Next Challenge'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(3));
 
       // Tap Streak banner -> switches to Challenges tab (index 3)
+      await tester.scrollUntilVisible(
+        find.text('5 Day Streak'),
+        200,
+        scrollable: scrollableFinder,
+      );
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -160));
+      await tester.pump(const Duration(milliseconds: 200));
       await tester.tap(find.text('5 Day Streak'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(3));
 
       // Tap Profile bottom nav item -> switches to Profile tab (index 4)
       await tester.tap(find.text('Profile'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(tappedTab, equals(4));
     });
   });

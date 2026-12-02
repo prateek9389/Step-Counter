@@ -33,20 +33,20 @@ void main() {
           ),
         );
 
-        // Settle entrance animations
-        await tester.pumpAndSettle();
+        // Advance past entrance animations without hanging on map pulse ticker
+        await tester.pump(const Duration(milliseconds: 1100));
 
         // Verify top elements render
         expect(find.text("Today's Steps"), findsOneWidget);
         expect(find.text("Prateek Kumar 👋"), findsOneWidget);
-        expect(find.text("Premium"), findsOneWidget);
+        expect(find.text("Premium"), findsNothing);
 
         // Scroll to reveal lower sections
         await tester.drag(
           find.byType(CustomScrollView),
           const Offset(0, -600),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 400));
 
         expect(find.text("Weekly Progress"), findsOneWidget);
         expect(find.textContaining("Keep the Streak!"), findsOneWidget);
@@ -76,19 +76,19 @@ void main() {
           ),
         );
 
-        // Settle entrance animations
-        await tester.pumpAndSettle();
+        // Advance past entrance animations without hanging on map pulse ticker
+        await tester.pump(const Duration(milliseconds: 1100));
 
         expect(find.text("Today's Steps"), findsOneWidget);
         expect(find.text("Prateek Kumar 👋"), findsOneWidget);
-        expect(find.text("Premium"), findsOneWidget);
+        expect(find.text("Premium"), findsNothing);
 
         // Scroll to reveal lower sections
         await tester.drag(
           find.byType(CustomScrollView),
           const Offset(0, -600),
         );
-        await tester.pumpAndSettle();
+        await tester.pump(const Duration(milliseconds: 400));
 
         expect(find.text("Weekly Progress"), findsOneWidget);
         expect(tester.takeException(), isNull);

@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../providers/walk_provider.dart';
+import '../../../../widgets/live_map_card.dart';
 import '../../domain/models/home_models.dart';
-import 'route_map_painter.dart';
 
-class WalkRouteCard extends StatelessWidget {
+class WalkRouteCard extends ConsumerWidget {
   final DailyStats stats;
   final VoidCallback? onTap;
 
@@ -14,9 +17,29 @@ class WalkRouteCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    List<GeoPoint> routePoints = const [];
+    try {
+      final activeWalk = ref.watch(activeWalkStreamProvider).value;
+      if (activeWalk != null && activeWalk.route.isNotEmpty) {
+        routePoints = activeWalk.route;
+      } else {
+        final history = ref.watch(walkHistoryStreamProvider).value;
+        if (history != null && history.isNotEmpty) {
+          for (final w in history) {
+            if (w.route.isNotEmpty) {
+              routePoints = w.route;
+              break;
+            }
+          }
+        }
+      }
+    } catch (_) {
+      // Safe fallback in test/offline mode
+    }
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -31,7 +54,7 @@ class WalkRouteCard extends StatelessWidget {
           boxShadow: isDark ? null : colors.cardShadow,
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(23),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -106,31 +129,29 @@ class WalkRouteCard extends StatelessWidget {
                 ),
               ),
 
-              // 2. Interactive Map canvas with overlapping stats bar
-              InkWell(
-                onTap: onTap,
-                child: SizedBox(
-                  height: 125,
-                  child: Stack(
-                    children: [
-                      // Map background
-                      Positioned.fill(
-                        child: CustomPaint(
-                          painter: RouteMapPainter(
-                            backgroundColor: colors.homeMapBg,
-                            roadColor: colors.homeMapRoad,
-                            parkColor: colors.homeMapPark,
-                            routeColor: colors.homeMapRouteGlow,
-                            isDark: isDark,
-                          ),
-                        ),
+              // 2. Real LiveMapCard embedded with overlapping bottom stats strip
+              SizedBox(
+                height: 155,
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: LiveMapCard(
+                        points: routePoints,
+                        height: 155,
+                        interactive: false,
+                        embedded: true,
+                        showStatusPill: false,
+                        onTap: onTap,
                       ),
+                    ),
 
-                      // Overlapping bottom metrics bar
-                      Positioned(
-                        left: 12,
-                        right: 12,
-                        bottom: 8,
+                    // Overlapping bottom metrics bar
+                    Positioned(
+                      left: 12,
+                      right: 12,
+                      bottom: 10,
+                      child: GestureDetector(
+                        onTap: onTap,
                         child: Container(
                           padding: const EdgeInsets.symmetric(
                             vertical: 7,
@@ -146,7 +167,7 @@ class WalkRouteCard extends StatelessWidget {
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(
-                                  alpha: isDark ? 0.35 : 0.06,
+                                  alpha: isDark ? 0.35 : 0.08,
                                 ),
                                 blurRadius: 8,
                                 offset: const Offset(0, 2),
@@ -155,7 +176,6 @@ class WalkRouteCard extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              // Distance
                               Expanded(
                                 child: _buildMetricItem(
                                   icon: Icons.edit_road_rounded,
@@ -165,10 +185,7 @@ class WalkRouteCard extends StatelessWidget {
                                   iconColor: colors.textSecondary,
                                 ),
                               ),
-
                               _buildDivider(colors),
-
-                              // Time
                               Expanded(
                                 child: _buildMetricItem(
                                   icon: Icons.access_time_rounded,
@@ -177,10 +194,7 @@ class WalkRouteCard extends StatelessWidget {
                                   iconColor: colors.textSecondary,
                                 ),
                               ),
-
                               _buildDivider(colors),
-
-                              // Calories
                               Expanded(
                                 child: _buildMetricItem(
                                   icon: Icons.local_fire_department_rounded,
@@ -193,8 +207,8 @@ class WalkRouteCard extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
             ],

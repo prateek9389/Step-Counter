@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors_extension.dart';
@@ -64,93 +65,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     } else {
       Navigator.pushNamed(context, routeName);
     }
-  }
-
-  void _showPremiumSheet(BuildContext context, AppColorsExtension colors) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: colors.cardBackground,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 44,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.textSecondary.withValues(alpha: 0.3),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Icon(
-                      Icons.workspace_premium_rounded,
-                      color: Color(0xFFF59E0B),
-                      size: 28,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'StepTracker Premium',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Unlock unlimited AI coaching, GPS route history, advanced biomechanics metrics, and ad-free experience.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontFamily: 'Inter',
-                    color: colors.textSecondary,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SizedBox(
-                  width: double.infinity,
-                  height: 48,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colors.limeAccent,
-                      foregroundColor: const Color(0xFF0B2A17),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: isDark ? 0 : 2,
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text(
-                      'Explore Plans',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
-    );
   }
 
   String _getGreeting() {
@@ -231,18 +145,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 CustomScrollView(
                   controller: _scrollController,
                   physics: const BouncingScrollPhysics(),
-                  cacheExtent: 2500,
+                  scrollCacheExtent: const ScrollCacheExtent.pixels(2500),
                   slivers: [
                     // Top breathing space
                     const SliverToBoxAdapter(
                       child: SizedBox(height: 10),
                     ),
 
-                    // 1. Header: Logo + StepTracker + Premium pill + Bell & Profile
+                    // 1. Header: Logo + StepTracker + Notification Bell
                     SliverToBoxAdapter(
                       child: HomeHeader(
                         hasUnreadNotification: true,
-                        onPremiumTap: () => _showPremiumSheet(context, colors),
                         onNotificationTap: () {
                           Navigator.push(
                             context,
@@ -251,8 +164,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             ),
                           );
                         },
-                        onProfileTap: () =>
-                            _navigateToTab(4, '/profile'),
                       ),
                     ),
 

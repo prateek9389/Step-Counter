@@ -1,17 +1,19 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
-import 'package:geolocator/geolocator.dart' hide ActivityType;
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart' hide ActivityType;
+import 'package:latlong2/latlong.dart';
+import '../core/theme/app_colors_extension.dart';
 import '../models/walk_session.dart';
-import '../theme/app_colors.dart';
 import '../providers/walk_provider.dart';
 
 class LiveMapCard extends ConsumerStatefulWidget {
   final List<GeoPoint> points;
   final double height;
   final bool interactive;
+  final bool showStatusPill;
+  final bool embedded;
   final VoidCallback? onTap;
 
   const LiveMapCard({
@@ -19,6 +21,8 @@ class LiveMapCard extends ConsumerStatefulWidget {
     required this.points,
     this.height = 200.0,
     this.interactive = true,
+    this.showStatusPill = true,
+    this.embedded = false,
     this.onTap,
   });
 
@@ -26,11 +30,13 @@ class LiveMapCard extends ConsumerStatefulWidget {
   ConsumerState<LiveMapCard> createState() => _LiveMapCardState();
 }
 
-class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderStateMixin {
+class _LiveMapCardState extends ConsumerState<LiveMapCard>
+    with TickerProviderStateMixin {
   late final MapController _mapController;
   late final AnimationController _pulseController;
-  
-  LatLng _currentPosition = const LatLng(37.7749, -122.4194); // Default SF fallback
+
+  LatLng _currentPosition =
+      const LatLng(37.7749, -122.4194); // Default fallback
   bool _loadingLocation = true;
   bool _isMapReady = false;
 
@@ -56,18 +62,21 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
   @override
   void didUpdateWidget(covariant LiveMapCard oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.points.isNotEmpty && widget.points.length != oldWidget.points.length && _isMapReady) {
+    if (widget.points.isNotEmpty &&
+        widget.points.length != oldWidget.points.length &&
+        _isMapReady) {
       final lastPoint = widget.points.last;
       final target = LatLng(lastPoint.latitude, lastPoint.longitude);
-      _animatedMapMove(target, 17.5); // Smooth camera movement at zoom 17-18
+      _animatedMapMove(target, 17.5);
     }
   }
 
   void _animatedMapMove(LatLng destLocation, double destZoom) {
-    // Create an animation to smoothly interpolate from the current map center to the new center
     final camera = _mapController.camera;
-    final latTween = Tween<double>(begin: camera.center.latitude, end: destLocation.latitude);
-    final lngTween = Tween<double>(begin: camera.center.longitude, end: destLocation.longitude);
+    final latTween =
+        Tween<double>(begin: camera.center.latitude, end: destLocation.latitude);
+    final lngTween = Tween<double>(
+        begin: camera.center.longitude, end: destLocation.longitude);
     final zoomTween = Tween<double>(begin: camera.zoom, end: destZoom);
 
     final controller = AnimationController(
@@ -89,7 +98,8 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
     });
 
     animation.addStatusListener((status) {
-      if (status == AnimationStatus.completed || status == AnimationStatus.dismissed) {
+      if (status == AnimationStatus.completed ||
+          status == AnimationStatus.dismissed) {
         controller.dispose();
       }
     });
@@ -99,14 +109,15 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
 
   Future<void> _determinePosition() async {
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      final bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (mounted) setState(() => _loadingLocation = false);
         return;
       }
 
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
+      final LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
         if (mounted) setState(() => _loadingLocation = false);
         return;
       }
@@ -138,30 +149,43 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final appColors = theme.extension<AppColorsExtension>();
+
+    final routeColor = appColors?.homeMapRouteGlow ??
+        (isDark ? const Color(0xFFA3E635) : const Color(0xFF16A34A));
+    final markerAccent = appColors?.periodSelectedBg ??
+        (isDark ? const Color(0xFFA3E635) : const Color(0xFF0F5B2E));
+    final markerCore = appColors?.periodSelectedText ??
+        (isDark ? const Color(0xFF07130D) : Colors.white);
+    final pillBg = appColors?.homeMapOverlayBarBg ??
+        (isDark ? const Color(0xF50B2215) : const Color(0xF5FFFFFF));
+    final pillBorder = appColors?.homeMapOverlayBarBorder ??
+        (isDark ? const Color(0x33A3E635) : const Color(0xFFE5EDE0));
+    final pillText = appColors?.textPrimary ??
+        (isDark ? Colors.white : const Color(0xFF0B2A17));
+    final borderColor = appColors?.cardBorder ??
+        (isDark ? const Color(0x40A3E635) : const Color(0xFFE5EDE0));
+
     WalkSession? walkState;
     try {
       walkState = ref.watch(activeWalkStreamProvider).value;
     } catch (_) {
       // Graceful fallback for offline / test environment when Firebase is uninitialized
     }
-    final isTracking = walkState?.trackingStatus == TrackingStatus.tracking || walkState?.trackingStatus == TrackingStatus.paused;
+    final isTracking = walkState?.trackingStatus == TrackingStatus.tracking ||
+        walkState?.trackingStatus == TrackingStatus.paused;
 
-    final List<LatLng> pathPoints = widget.points
-        .map((p) => LatLng(p.latitude, p.longitude))
-        .toList();
+    final List<LatLng> pathPoints =
+        widget.points.map((p) => LatLng(p.latitude, p.longitude)).toList();
 
-    // Default center if no points
-    final LatLng mapCenter = pathPoints.isNotEmpty
-        ? pathPoints.last
-        : _currentPosition;
+    final LatLng mapCenter =
+        pathPoints.isNotEmpty ? pathPoints.last : _currentPosition;
 
-    final tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+    const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
 
-    // Build custom markers
     final List<Marker> markers = [];
 
     if (pathPoints.isNotEmpty) {
-      // Start Marker (Green play icon)
       markers.add(
         Marker(
           point: pathPoints.first,
@@ -169,17 +193,26 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
           height: 32,
           child: Container(
             decoration: BoxDecoration(
-              color: const Color(0xFF10B981),
+              color: const Color(0xFF16A34A),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),
-              boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
+              boxShadow: const [
+                BoxShadow(
+                  color: Colors.black26,
+                  blurRadius: 4,
+                  offset: Offset(0, 2),
+                ),
+              ],
             ),
-            child: const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 18),
+            child: const Icon(
+              Icons.play_arrow_rounded,
+              color: Colors.white,
+              size: 18,
+            ),
           ),
         ),
       );
 
-      // If active tracking, show Glowing Live Marker. Otherwise, show End Marker (Red Flag)
       if (isTracking) {
         markers.add(
           Marker(
@@ -196,8 +229,8 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                       width: 12 + (_pulseController.value * 28),
                       height: 12 + (_pulseController.value * 28),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(
-                          alpha: (1.0 - _pulseController.value) * 0.7,
+                        color: routeColor.withValues(
+                          alpha: (1.0 - _pulseController.value) * 0.65,
                         ),
                         shape: BoxShape.circle,
                       ),
@@ -206,11 +239,11 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                       width: 14,
                       height: 14,
                       decoration: BoxDecoration(
-                        color: Colors.black,
+                        color: markerCore,
                         shape: BoxShape.circle,
                         border: Border.all(
-                          color: AppColors.primary,
-                          width: 2.5,
+                          color: markerAccent,
+                          width: 3,
                         ),
                       ),
                     ),
@@ -221,7 +254,6 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
           ),
         );
       } else {
-        // End Marker (Red Flag for completed route)
         markers.add(
           Marker(
             point: pathPoints.last,
@@ -229,18 +261,27 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
             height: 32,
             child: Container(
               decoration: BoxDecoration(
-                color: AppColors.danger,
+                color: markerAccent,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
-                boxShadow: const [BoxShadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 2))],
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
-              child: const Icon(Icons.flag_rounded, color: Colors.white, size: 16),
+              child: Icon(
+                Icons.flag_rounded,
+                color: markerCore,
+                size: 16,
+              ),
             ),
           ),
         );
       }
     } else {
-      // Standby live location dot on homepage
       markers.add(
         Marker(
           point: mapCenter,
@@ -256,8 +297,8 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                     width: 12 + (_pulseController.value * 28),
                     height: 12 + (_pulseController.value * 28),
                     decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(
-                        alpha: (1.0 - _pulseController.value) * 0.7,
+                      color: routeColor.withValues(
+                        alpha: (1.0 - _pulseController.value) * 0.65,
                       ),
                       shape: BoxShape.circle,
                     ),
@@ -266,11 +307,11 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
                     width: 14,
                     height: 14,
                     decoration: BoxDecoration(
-                      color: Colors.black,
+                      color: markerCore,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppColors.primary,
-                        width: 2.5,
+                        color: markerAccent,
+                        width: 3,
                       ),
                     ),
                   ),
@@ -278,6 +319,98 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
               );
             },
           ),
+        ),
+      );
+    }
+
+    final mapContent = Stack(
+      children: [
+        FlutterMap(
+          mapController: _mapController,
+          options: MapOptions(
+            initialCenter: mapCenter,
+            initialZoom: 15.0,
+            interactionOptions: InteractionOptions(
+              flags: widget.interactive
+                  ? InteractiveFlag.all
+                  : InteractiveFlag.none,
+            ),
+            onMapReady: () {
+              _isMapReady = true;
+              if (widget.points.isEmpty && !_loadingLocation) {
+                _animatedMapMove(_currentPosition, 15.0);
+              }
+            },
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: tileUrl,
+              userAgentPackageName: 'com.stride_ai.app',
+            ),
+            if (pathPoints.isNotEmpty)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: pathPoints,
+                    strokeWidth: 4.5,
+                    color: routeColor,
+                    borderColor: markerAccent.withValues(alpha: 0.45),
+                    borderStrokeWidth: 2.0,
+                  ),
+                ],
+              ),
+            MarkerLayer(markers: markers),
+          ],
+        ),
+        if (widget.showStatusPill)
+          Positioned(
+            left: 12,
+            top: 12,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: pillBg,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: pillBorder),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: routeColor,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    pathPoints.isNotEmpty
+                        ? 'GPS ACTIVE'
+                        : 'REAL-TIME TRACKING',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      fontFamily: 'Outfit',
+                      color: pillText,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+
+    if (widget.embedded) {
+      return GestureDetector(
+        onTap: widget.onTap,
+        child: SizedBox(
+          height: widget.height,
+          width: double.infinity,
+          child: mapContent,
         ),
       );
     }
@@ -290,95 +423,23 @@ class _LiveMapCardState extends ConsumerState<LiveMapCard> with TickerProviderSt
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isDark ? const Color(0x1AFFFFFF) : const Color(0xFFE2E8F0),
-            width: 1.5,
+            color: borderColor,
+            width: appColors?.cardBorderWidth ?? 1.2,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: isDark ? Colors.black54 : Colors.black12,
-              blurRadius: 15,
-              offset: const Offset(0, 8),
-            )
-          ],
+          boxShadow: isDark
+              ? null
+              : (appColors?.cardShadow ??
+                  const [
+                    BoxShadow(
+                      color: Color(0x140B2A17),
+                      blurRadius: 15,
+                      offset: Offset(0, 6),
+                    ),
+                  ]),
         ),
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(22.5),
-          child: Stack(
-            children: [
-              FlutterMap(
-                mapController: _mapController,
-                options: MapOptions(
-                  initialCenter: mapCenter,
-                  initialZoom: 15.0,
-                  interactionOptions: InteractionOptions(
-                    flags: widget.interactive ? InteractiveFlag.all : InteractiveFlag.none,
-                  ),
-                  onMapReady: () {
-                    _isMapReady = true;
-                    if (widget.points.isEmpty && !_loadingLocation) {
-                      _animatedMapMove(_currentPosition, 15.0);
-                    }
-                  },
-                ),
-                children: [
-                  TileLayer(
-                    urlTemplate: tileUrl,
-                    userAgentPackageName: 'com.stride_ai.app',
-                  ),
-                  if (pathPoints.isNotEmpty)
-                    PolylineLayer(
-                      polylines: [
-                        Polyline(
-                          points: pathPoints,
-                          strokeWidth: 4.5,
-                          color: AppColors.primary,
-                          borderColor: AppColors.primary.withValues(alpha: 0.3),
-                          borderStrokeWidth: 2.0,
-                        ),
-                      ],
-                    ),
-                  MarkerLayer(markers: markers),
-                ],
-              ),
-              Positioned(
-                left: 12,
-                top: 12,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                  decoration: BoxDecoration(
-                    color: isDark ? const Color(0xCC0F172A) : const Color(0xCCE2E8F0),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: isDark ? const Color(0x33FFFFFF) : const Color(0x33000000),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: AppColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        pathPoints.isNotEmpty ? 'GPS ACTIVE' : 'REAL-TIME TRACKING',
-                        style: TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: isDark ? Colors.white : Colors.black87,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+          borderRadius: BorderRadius.circular(23),
+          child: mapContent,
         ),
       ),
     );
