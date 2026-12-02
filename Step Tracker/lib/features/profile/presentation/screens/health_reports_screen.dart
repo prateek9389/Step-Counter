@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 
 /// Weekly Health Reports screen displaying AI summaries and fitness trends.
 class HealthReportsScreen extends StatelessWidget {
@@ -11,27 +12,32 @@ class HealthReportsScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: Text(
-          'Weekly Health Reports',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: colors.textPrimary,
-            fontFamily: 'Outfit',
-          ),
+      body: Container(
+        decoration: BoxDecoration(
+          color: colors.hasGradientBackground ? null : colors.background,
+          gradient: colors.hasGradientBackground
+              ? LinearGradient(
+                  colors: [colors.background, colors.backgroundGradientEnd],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : null,
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: colors.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
+        child: SafeArea(
+          child: FloatingScrollHeaderLayout(
+            headerHeight: 68,
+            header: const SubPageHeader(
+              title: 'Weekly Health Reports',
+              subtitle: 'AI summaries & fitness insights',
+            ),
+            bodyBuilder: (context, topInset) => CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: topInset)),
+                SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverList.list(
+                  children: [
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
@@ -61,13 +67,15 @@ class HealthReportsScreen extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text(
-                        'AI Weekly Summary',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: colors.textPrimary,
-                          fontFamily: 'Outfit',
+                      Expanded(
+                        child: Text(
+                          'AI Weekly Summary',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: colors.textPrimary,
+                            fontFamily: 'Outfit',
+                          ),
                         ),
                       ),
                     ],
@@ -85,7 +93,12 @@ class HealthReportsScreen extends StatelessWidget {
                 ],
               ),
             ),
-          ],
+                  ],
+                ),
+              ),
+            ],
+            ),
+          ),
         ),
       ),
     );

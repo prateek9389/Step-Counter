@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 import '../controllers/profile_controller.dart';
 
 /// Weight History & BMI screen displaying BMI category and fl_chart line chart.
@@ -16,29 +17,34 @@ class WeightHistoryScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: Text(
-          'Weight History & BMI',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: colors.textPrimary,
-            fontFamily: 'Outfit',
-          ),
+      body: Container(
+        decoration: BoxDecoration(
+          color: colors.hasGradientBackground ? null : colors.background,
+          gradient: colors.hasGradientBackground
+              ? LinearGradient(
+                  colors: [colors.background, colors.backgroundGradientEnd],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : null,
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: colors.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+        child: SafeArea(
+          child: FloatingScrollHeaderLayout(
+            headerHeight: 68,
+            header: const SubPageHeader(
+              title: 'Weight History & BMI',
+              subtitle: 'Track BMI & weight trends',
+            ),
+            bodyBuilder: (context, topInset) => CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: topInset)),
+                SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
               // Current BMI Card
               Container(
                 width: double.infinity,
@@ -79,22 +85,27 @@ class WeightHistoryScreen extends ConsumerWidget {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.softGreenFill,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            profile.bmiCategory,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                              color: colors.primaryDarkGreenStart,
-                              fontFamily: 'Outfit',
+                        Flexible(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.softGreenFill,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                profile.bmiCategory,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.bold,
+                                  color: colors.primaryDarkGreenStart,
+                                  fontFamily: 'Outfit',
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -228,6 +239,11 @@ class WeightHistoryScreen extends ConsumerWidget {
                 ),
               ),
             ],
+                  ),
+                ),
+              ),
+            ],
+            ),
           ),
         ),
       ),

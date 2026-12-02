@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../services/gps_service.dart';
 import '../../services/permission_service.dart';
 import '../../services/walk_service.dart';
+import '../../widgets/common/floating_page_header.dart';
 
 class WalkTab extends ConsumerStatefulWidget {
   const WalkTab({super.key});
@@ -67,35 +68,80 @@ class _WalkTabState extends ConsumerState<WalkTab> {
         ),
         child: SafeArea(
           bottom: false,
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 110.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Record Workout',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontFamily: 'Outfit',
-                    fontWeight: FontWeight.bold,
-                    color: colors.textPrimary,
-                    letterSpacing: -0.4,
+          child: FloatingScrollHeaderLayout(
+            headerHeight: 76,
+            header: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Record Workout',
+                            style: TextStyle(
+                              fontSize: 25,
+                              fontFamily: 'Outfit',
+                              fontWeight: FontWeight.bold,
+                              color: colors.textPrimary,
+                              letterSpacing: -0.4,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Select activity and start StepTracker telemetry tracking.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontFamily: 'Inter',
+                            color: colors.textSecondary,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Select activity and start StepTracker telemetry tracking.',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontFamily: 'Inter',
-                    color: colors.textSecondary,
+                  const SizedBox(width: 12),
+                  Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: colors.softGreenFill,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: accent.withValues(alpha: 0.35),
+                        width: 1.2,
+                      ),
+                    ),
+                    child: Icon(
+                      Icons.directions_run_rounded,
+                      color: accent,
+                      size: 21,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 24),
-
-                // Signal and Sensor status indicators
-                Row(
+                ],
+              ),
+            ),
+            bodyBuilder: (context, topInset) => CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: topInset)),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 110.0),
+                  sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Signal and Sensor status indicators
+                      Row(
                   children: [
                     Expanded(
                       child: _buildStatusCard(
@@ -249,7 +295,11 @@ class _WalkTabState extends ConsumerState<WalkTab> {
                     ],
                   ),
                 ),
-              ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
             ),
           ),
         ),

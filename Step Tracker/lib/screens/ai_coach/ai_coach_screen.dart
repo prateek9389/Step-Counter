@@ -5,6 +5,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:speech_to_text/speech_to_text.dart' as stt;
 import '../../core/theme/app_colors_extension.dart';
 import '../../providers/ai_coach_provider.dart';
+import '../../widgets/common/floating_page_header.dart';
 import '../../widgets/shimmer_loader.dart';
 
 class AiCoachScreen extends ConsumerStatefulWidget {
@@ -173,195 +174,187 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
           child: SafeArea(
             child: Column(
               children: [
-                // Header
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                  child: Row(
-                    children: [
-                      Material(
-                        color: colors.circleButtonBg,
-                        shape: const CircleBorder(),
-                        clipBehavior: Clip.antiAlias,
-                        child: InkWell(
-                          onTap: () => Navigator.of(context).maybePop(),
-                          child: Container(
+                // Scrollable chat with floating/immediately-reappearing header
+                Expanded(
+                  child: FloatingScrollHeaderLayout(
+                    headerHeight: 70,
+                    alwaysShowDivider: true,
+                    header: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          HeaderCircleButton(
+                            icon: Icons.arrow_back_rounded,
+                            onTap: () => Navigator.of(context).maybePop(),
+                            tooltip: 'Back',
+                          ),
+                          const SizedBox(width: 12),
+                          Container(
                             width: 40,
                             height: 40,
+                            padding: const EdgeInsets.all(6),
                             decoration: BoxDecoration(
+                              color: colors.softGreenFill,
                               shape: BoxShape.circle,
-                              border: isDark
-                                  ? Border.all(
-                                      color: colors.cardBorder,
-                                      width: 1,
-                                    )
-                                  : null,
-                            ),
-                            child: Icon(
-                              Icons.arrow_back_rounded,
-                              color: colors.circleButtonIcon,
-                              size: 20,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 14),
-                      Container(
-                        width: 42,
-                        height: 42,
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          color: colors.softGreenFill,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: colors.cardBorder,
-                            width: 1,
-                          ),
-                        ),
-                        child: Image.asset(
-                          'assets/images/robot_coach.png',
-                          fit: BoxFit.contain,
-                          errorBuilder: (_, _, _) => Icon(
-                            Icons.smart_toy_rounded,
-                            color: accent,
-                            size: 22,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Step Tracker Coach',
-                              style: TextStyle(
-                                fontWeight: FontWeight.bold,
-                                fontSize: 18,
-                                fontFamily: 'Outfit',
-                                color: colors.textPrimary,
+                              border: Border.all(
+                                color: colors.cardBorder,
+                                width: 1,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
-                            const SizedBox(height: 2),
-                            Row(
+                            child: Image.asset(
+                              'assets/images/robot_coach.png',
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, _, _) => Icon(
+                                Icons.smart_toy_rounded,
+                                color: accent,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Container(
-                                  width: 7,
-                                  height: 7,
-                                  decoration: BoxDecoration(
-                                    color: colors.limeAccent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
                                 Text(
-                                  'Online',
+                                  'Step Tracker Coach',
                                   style: TextStyle(
-                                    fontSize: 11.5,
-                                    fontFamily: 'Inter',
-                                    color: colors.textSecondary,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
+                                    fontFamily: 'Outfit',
+                                    color: colors.textPrimary,
                                   ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        color: colors.limeAccent,
+                                        shape: BoxShape.circle,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'Online',
+                                      style: TextStyle(
+                                        fontSize: 11.5,
+                                        fontFamily: 'Inter',
+                                        color: colors.textSecondary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                ),
-
-                Divider(color: colors.cardBorder, height: 1),
-
-                // Chat Message List
-                Expanded(
-                  child: ListView.builder(
-                    controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.all(20),
-                    itemCount: coachState.messages.length,
-                    itemBuilder: (context, idx) {
-                      final msg = coachState.messages[idx];
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16.0),
-                        child: Row(
-                          mainAxisAlignment: msg.isUser
-                              ? MainAxisAlignment.end
-                              : MainAxisAlignment.start,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (!msg.isUser) ...[
-                              Container(
-                                width: 30,
-                                height: 30,
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: colors.softGreenFill,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: colors.cardBorder,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Image.asset(
-                                  'assets/images/robot_coach.png',
-                                  fit: BoxFit.contain,
-                                  errorBuilder: (_, _, _) => Icon(
-                                    Icons.smart_toy_rounded,
-                                    color: accent,
-                                    size: 16,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                            ],
-                            Flexible(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: msg.isUser
-                                      ? colors.periodSelectedBg
-                                      : colors.cardBackground,
-                                  border: msg.isUser
-                                      ? null
-                                      : Border.all(
-                                          color: colors.cardBorder,
-                                          width: colors.cardBorderWidth,
+                    ),
+                    bodyBuilder: (context, topInset) => CustomScrollView(
+                      controller: _scrollController,
+                      physics: const BouncingScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(child: SizedBox(height: topInset)),
+                        SliverPadding(
+                          padding: const EdgeInsets.all(20),
+                          sliver: SliverList.builder(
+                            itemCount: coachState.messages.length,
+                            itemBuilder: (context, idx) {
+                              final msg = coachState.messages[idx];
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 16.0),
+                                child: Row(
+                                  mainAxisAlignment: msg.isUser
+                                      ? MainAxisAlignment.end
+                                      : MainAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (!msg.isUser) ...[
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: colors.softGreenFill,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: colors.cardBorder,
+                                            width: 1,
+                                          ),
                                         ),
-                                  boxShadow: isDark ? null : colors.cardShadow,
-                                  borderRadius: BorderRadius.only(
-                                    topLeft: const Radius.circular(20),
-                                    topRight: const Radius.circular(20),
-                                    bottomLeft: msg.isUser
-                                        ? const Radius.circular(20)
-                                        : const Radius.circular(4),
-                                    bottomRight: msg.isUser
-                                        ? const Radius.circular(4)
-                                        : const Radius.circular(20),
-                                  ),
+                                        child: Image.asset(
+                                          'assets/images/robot_coach.png',
+                                          fit: BoxFit.contain,
+                                          errorBuilder: (_, _, _) => Icon(
+                                            Icons.smart_toy_rounded,
+                                            color: accent,
+                                            size: 16,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                    ],
+                                    Flexible(
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 12,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: msg.isUser
+                                              ? colors.periodSelectedBg
+                                              : colors.cardBackground,
+                                          border: msg.isUser
+                                              ? null
+                                              : Border.all(
+                                                  color: colors.cardBorder,
+                                                  width: colors.cardBorderWidth,
+                                                ),
+                                          boxShadow:
+                                              isDark ? null : colors.cardShadow,
+                                          borderRadius: BorderRadius.only(
+                                            topLeft: const Radius.circular(20),
+                                            topRight: const Radius.circular(20),
+                                            bottomLeft: msg.isUser
+                                                ? const Radius.circular(20)
+                                                : const Radius.circular(4),
+                                            bottomRight: msg.isUser
+                                                ? const Radius.circular(4)
+                                                : const Radius.circular(20),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          msg.text,
+                                          style: TextStyle(
+                                            fontSize: 13.5,
+                                            fontFamily: 'Inter',
+                                            height: 1.45,
+                                            color: msg.isUser
+                                                ? colors.periodSelectedText
+                                                : colors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
-                                child: Text(
-                                  msg.text,
-                                  style: TextStyle(
-                                    fontSize: 13.5,
-                                    fontFamily: 'Inter',
-                                    height: 1.45,
-                                    color: msg.isUser
-                                        ? colors.periodSelectedText
-                                        : colors.textPrimary,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
+                              );
+                            },
+                          ),
                         ),
-                      );
-                    },
+                      ],
+                    ),
                   ),
                 ),
 

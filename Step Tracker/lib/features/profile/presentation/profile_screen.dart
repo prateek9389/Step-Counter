@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 import '../../../../widgets/home/home_bottom_nav.dart';
 import 'controllers/profile_controller.dart';
 import 'screens/health_reports_screen.dart';
@@ -264,17 +265,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             bottom: !widget.showBottomNav,
             child: Stack(
               children: [
-                // Scrollable Content
-                CustomScrollView(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    // 1. Header Row ("Your Profile" & circular settings gear button)
-                    SliverToBoxAdapter(
-                      child: ProfileHeader(
-                        onSettingsTap: _openSettings,
-                      ),
-                    ),
+                // Scrollable Content with floating header
+                FloatingScrollHeaderLayout(
+                  headerHeight: 68,
+                  header: ProfileHeader(
+                    onSettingsTap: _openSettings,
+                  ),
+                  bodyBuilder: (context, topInset) => CustomScrollView(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(child: SizedBox(height: topInset)),
 
                     const SliverToBoxAdapter(child: SizedBox(height: 8)),
 
@@ -355,6 +356,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                   ],
+                  ),
                 ),
 
                 // Floating Bottom Nav Bar (Profile active = index 4)

@@ -25,7 +25,7 @@ class NotificationState {
 class NotificationNotifier extends StateNotifier<NotificationState> {
   final Ref ref;
   StreamSubscription<QuerySnapshot>? _subscription;
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
+  late final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   bool _isInitialLoad = true;
 
   NotificationNotifier(this.ref) : super(NotificationState()) {
@@ -33,10 +33,11 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
   }
 
   void _initListener() {
-    final user = ref.read(currentUserProvider);
-    if (user == null) return;
+    try {
+      final user = ref.read(currentUserProvider);
+      if (user == null) return;
 
-    _subscription = _firestore
+      _subscription = _firestore
         .collection('users')
         .doc(user.uid)
         .collection('notifications')
@@ -89,6 +90,9 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
 
       _isInitialLoad = false;
     });
+    } catch (_) {
+      // Safe fallback when Firebase is unavailable (e.g. unit/widget tests).
+    }
   }
 
   Future<void> markAsRead() async {

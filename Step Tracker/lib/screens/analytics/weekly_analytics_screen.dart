@@ -13,6 +13,7 @@ import '../../providers/reward_provider.dart';
 import '../../providers/stats_provider.dart';
 import '../../providers/step_provider.dart';
 import '../../providers/walk_provider.dart';
+import '../../widgets/common/floating_page_header.dart';
 import '../ai_coach/ai_coach_screen.dart';
 
 class WeeklyAnalyticsScreen extends ConsumerStatefulWidget {
@@ -300,12 +301,13 @@ class _WeeklyAnalyticsScreenState
                 : null,
           ),
           child: SafeArea(
-            child: CustomScrollView(
-              physics: const BouncingScrollPhysics(),
-              slivers: [
-                SliverToBoxAdapter(
-                  child: _buildHeader(context, colors, isDark),
-                ),
+            child: FloatingScrollHeaderLayout(
+              headerHeight: 74,
+              header: _buildHeader(context, colors, isDark),
+              bodyBuilder: (context, topInset) => CustomScrollView(
+                physics: const BouncingScrollPhysics(),
+                slivers: [
+                  SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverToBoxAdapter(
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
@@ -362,6 +364,7 @@ class _WeeklyAnalyticsScreenState
                   ),
                 ),
               ],
+              ),
             ),
           ),
         ),
@@ -375,34 +378,13 @@ class _WeeklyAnalyticsScreenState
     bool isDark,
   ) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 10),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Row(
         children: [
-          Material(
-            color: colors.circleButtonBg,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: isDark
-                      ? Border.all(
-                          color: colors.cardBorder,
-                          width: 1,
-                        )
-                      : null,
-                ),
-                child: Icon(
-                  Icons.arrow_back_rounded,
-                  color: colors.circleButtonIcon,
-                  size: 20,
-                ),
-              ),
-            ),
+          HeaderCircleButton(
+            icon: Icons.arrow_back_rounded,
+            onTap: () => Navigator.of(context).maybePop(),
+            tooltip: 'Back',
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -411,6 +393,8 @@ class _WeeklyAnalyticsScreenState
               onTap: () => _pickReferenceDate(context, colors, isDark),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   FittedBox(
                     fit: BoxFit.scaleDown,
@@ -420,7 +404,7 @@ class _WeeklyAnalyticsScreenState
                       style: TextStyle(
                         color: colors.textPrimary,
                         fontWeight: FontWeight.bold,
-                        fontSize: 24,
+                        fontSize: 22,
                         fontFamily: 'Outfit',
                         letterSpacing: -0.3,
                       ),
@@ -435,7 +419,7 @@ class _WeeklyAnalyticsScreenState
                           _periodRangeLabel(),
                           style: TextStyle(
                             color: colors.textSecondary,
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontFamily: 'Inter',
                           ),
                           maxLines: 1,
@@ -455,29 +439,13 @@ class _WeeklyAnalyticsScreenState
             ),
           ),
           const SizedBox(width: 10),
-          Material(
-            color: colors.homeHeaderBtnBg,
-            shape: const CircleBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => _pickReferenceDate(context, colors, isDark),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: colors.homeHeaderBtnBorder,
-                    width: 1.0,
-                  ),
-                ),
-                child: Icon(
-                  Icons.calendar_month_rounded,
-                  color: colors.homeHeaderBtnIcon,
-                  size: 20,
-                ),
-              ),
-            ),
+          HeaderCircleButton(
+            icon: Icons.calendar_month_rounded,
+            onTap: () => _pickReferenceDate(context, colors, isDark),
+            backgroundColor: colors.homeHeaderBtnBg,
+            iconColor: colors.homeHeaderBtnIcon,
+            borderColor: colors.homeHeaderBtnBorder,
+            tooltip: 'Select date',
           ),
         ],
       ),

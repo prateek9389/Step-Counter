@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../providers/theme_provider.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 
 /// Settings screen opened from Profile gear button.
 /// Contains a theme selector (System / Light / Dark), notifications toggle, and logout tile.
@@ -93,27 +94,35 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      appBar: AppBar(
-        title: Text(
-          'Settings',
-          style: TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: colors.textPrimary,
-            fontFamily: 'Outfit',
-          ),
+      body: Container(
+        decoration: BoxDecoration(
+          color: colors.hasGradientBackground ? null : colors.background,
+          gradient: colors.hasGradientBackground
+              ? LinearGradient(
+                  colors: [colors.background, colors.backgroundGradientEnd],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : null,
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back_rounded, color: colors.textPrimary),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-      ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-          children: [
+        child: SafeArea(
+          child: FloatingScrollHeaderLayout(
+            headerHeight: 68,
+            header: const SubPageHeader(
+              title: 'Settings',
+              subtitle: 'Appearance & preferences',
+            ),
+            bodyBuilder: (context, topInset) => CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: topInset)),
+                SliverPadding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  sliver: SliverList.list(
+                    children: [
             // Section 1: Appearance / Theme Selector
             Text(
               'Appearance',
@@ -299,7 +308,12 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
                 ),
               ),
             ),
-          ],
+                  ],
+                ),
+              ),
+            ],
+            ),
+          ),
         ),
       ),
     );

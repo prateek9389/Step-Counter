@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 import '../../../../widgets/home/home_bottom_nav.dart';
 import 'controllers/activity_controller.dart';
 import 'widgets/activity_card.dart';
@@ -86,25 +87,23 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
             bottom: !widget.showBottomNav,
             child: Stack(
               children: [
-                // Scrollable content
-                CustomScrollView(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    // 1. Header with Back button, Title, Subtitle, Search/Filter & Hiker art
-                    SliverToBoxAdapter(
-                      child: ActivityHeader(
-                        onBack: _handleBack,
-                        onSearch: () {
-                          // Quick search dialog or sheet
-                          _showSearchBottomSheet(context);
-                        },
-                        onFilter: () {
-                          // Filter bottom sheet
-                          _showFilterBottomSheet(context);
-                        },
-                      ),
-                    ),
+                // Scrollable content with floating header
+                FloatingScrollHeaderLayout(
+                  headerHeight: 74,
+                  header: ActivityHeader(
+                    onBack: _handleBack,
+                    onSearch: () {
+                      _showSearchBottomSheet(context);
+                    },
+                    onFilter: () {
+                      _showFilterBottomSheet(context);
+                    },
+                  ),
+                  bodyBuilder: (context, topInset) => CustomScrollView(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(child: SizedBox(height: topInset)),
 
                     const SliverToBoxAdapter(child: SizedBox(height: 4)),
 
@@ -202,6 +201,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                       ),
                     ),
                   ],
+                  ),
                 ),
 
                 // 8. Custom Floating Bottom Nav (if enabled)

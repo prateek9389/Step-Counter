@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 
 /// Top header bar for Your Profile screen.
 /// Displays large bold title and circular settings button.
@@ -41,33 +42,24 @@ class ProfileHeader extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           // Circular Settings Button
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
+          HeaderCircleButton(
+            icon: Icons.settings_rounded,
+            size: 42,
+            iconSize: 22,
             onTap: onSettingsTap,
-            child: Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.profileSettingsBtnBg,
-                shape: BoxShape.circle,
-                boxShadow: isDark
-                    ? [
-                        BoxShadow(
-                          color: colors.limeAccent.withValues(alpha: 0.25),
-                          blurRadius: 12,
-                          offset: const Offset(0, 2),
-                        ),
-                      ]
-                    : null,
-              ),
-              child: Center(
-                child: Icon(
-                  Icons.settings_rounded,
-                  size: 22,
-                  color: colors.profileSettingsBtnIcon,
-                ),
-              ),
-            ),
+            backgroundColor: colors.profileSettingsBtnBg,
+            iconColor: colors.profileSettingsBtnIcon,
+            borderColor: isDark ? colors.homeHeaderBtnBorder : null,
+            tooltip: 'Settings',
+            boxShadow: isDark
+                ? [
+                    BoxShadow(
+                      color: colors.limeAccent.withValues(alpha: 0.25),
+                      blurRadius: 12,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
+                : colors.cardShadow,
           ),
         ],
       ),

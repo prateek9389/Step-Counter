@@ -1,17 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/theme/app_colors_extension.dart';
 import '../../providers/notification_provider.dart';
-import '../../theme/app_colors.dart';
+import '../../widgets/common/floating_page_header.dart';
 
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
   String _formatTime(DateTime time) {
     final now = DateTime.now();
-    final isToday = now.year == time.year && now.month == time.month && now.day == time.day;
-    final isYesterday = now.subtract(const Duration(days: 1)).day == time.day && now.subtract(const Duration(days: 1)).month == time.month && now.subtract(const Duration(days: 1)).year == time.year;
-    
-    final hour = time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
+    final isToday =
+        now.year == time.year && now.month == time.month && now.day == time.day;
+    final yesterday = now.subtract(const Duration(days: 1));
+    final isYesterday = yesterday.day == time.day &&
+        yesterday.month == time.month &&
+        yesterday.year == time.year;
+
+    final hour =
+        time.hour > 12 ? time.hour - 12 : (time.hour == 0 ? 12 : time.hour);
     final ampm = time.hour >= 12 ? 'PM' : 'AM';
     final minute = time.minute.toString().padLeft(2, '0');
     final timeString = '$hour:$minute $ampm';
@@ -24,103 +30,162 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final notificationState = ref.watch(notificationProvider);
+    final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final bg = isDark ? const Color(0xFF0F172A) : const Color(0xFFF9FAFB);
+    final accent = isDark ? colors.limeAccent : colors.primaryDarkGreenStart;
 
     return Scaffold(
-      backgroundColor: bg,
-      appBar: AppBar(
-        title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 20)),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: isDark ? Colors.white : AppColors.textLight,
-      ),
-      body: notificationState.notifications.isEmpty
-          ? const Center(
-              child: Text(
-                'No new notifications',
-                style: TextStyle(color: Colors.grey, fontSize: 16),
-              ),
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.all(20),
-              itemCount: notificationState.notifications.length,
-              itemBuilder: (context, index) {
-                final notif = notificationState.notifications[index];
-                final isSuccess = notif.type == 'success';
-                final iconColor = isSuccess ? AppColors.success : AppColors.primary;
-                final iconData = isSuccess ? Icons.check_circle_outline_rounded : Icons.notifications_active_rounded;
-                
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 16.0),
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: isDark ? Colors.white.withOpacity(0.05) : Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: isDark ? Colors.white12 : Colors.grey.shade200),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(isDark ? 0.2 : 0.04),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: iconColor.withOpacity(0.12),
-                          shape: BoxShape.circle,
+      backgroundColor: colors.background,
+      body: Container(
+        decoration: BoxDecoration(
+          color: colors.hasGradientBackground ? null : colors.background,
+          gradient: colors.hasGradientBackground
+              ? LinearGradient(
+                  colors: [colors.background, colors.backgroundGradientEnd],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                )
+              : null,
+        ),
+        child: SafeArea(
+          child: FloatingScrollHeaderLayout(
+            headerHeight: 68,
+            header: const SubPageHeader(
+              title: 'Notifications',
+              subtitle: 'Activity milestones & goal alerts',
+            ),
+            bodyBuilder: (context, topInset) => CustomScrollView(
+              physics: const BouncingScrollPhysics(),
+              slivers: [
+                SliverToBoxAdapter(child: SizedBox(height: topInset)),
+                if (notificationState.notifications.isEmpty)
+                SliverFillRemaining(
+                  hasScrollBody: false,
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            color: colors.softGreenFill,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.notifications_none_rounded,
+                            size: 32,
+                            color: accent,
+                          ),
                         ),
-                        child: Icon(iconData, color: iconColor, size: 24),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
+                        const SizedBox(height: 14),
+                        Text(
+                          'No new notifications',
+                          style: TextStyle(
+                            color: colors.textSecondary,
+                            fontSize: 15,
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: const EdgeInsets.all(20),
+                  sliver: SliverList.builder(
+                    itemCount: notificationState.notifications.length,
+                    itemBuilder: (context, index) {
+                      final notif = notificationState.notifications[index];
+                      final isSuccess = notif.type == 'success';
+                      final iconColor =
+                          isSuccess ? colors.homeStatActiveTimeIcon : accent;
+                      final iconData = isSuccess
+                          ? Icons.check_circle_outline_rounded
+                          : Icons.notifications_active_rounded;
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 14.0),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: colors.cardBackground,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: colors.cardBorder,
+                            width: colors.cardBorderWidth,
+                          ),
+                          boxShadow: isDark ? null : colors.cardShadow,
+                        ),
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    notif.title,
+                            Container(
+                              padding: const EdgeInsets.all(11),
+                              decoration: BoxDecoration(
+                                color: iconColor.withValues(alpha: 0.14),
+                                shape: BoxShape.circle,
+                              ),
+                              child: Icon(iconData, color: iconColor, size: 22),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          notif.title,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 15,
+                                            fontFamily: 'Outfit',
+                                            color: colors.textPrimary,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        _formatTime(notif.createdAt),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontFamily: 'Inter',
+                                          color: colors.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 5),
+                                  Text(
+                                    notif.body,
                                     style: TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 15,
-                                      color: isDark ? Colors.white : Colors.black87,
+                                      color: colors.textSecondary,
+                                      fontFamily: 'Inter',
+                                      fontSize: 13,
+                                      height: 1.35,
                                     ),
                                   ),
-                                ),
-                                Text(
-                                  _formatTime(notif.createdAt),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: isDark ? Colors.white54 : Colors.black38,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              notif.body,
-                              style: TextStyle(
-                                color: isDark ? Colors.white70 : Colors.black54,
-                                fontSize: 13,
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
-                );
-              },
+                ),
+            ],
             ),
+          ),
+        ),
+      ),
     );
   }
 }

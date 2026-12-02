@@ -12,73 +12,82 @@ class ChallengesHeader extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
-      height: 110,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          // Background scenic hiker with sun & mountain hills
-          Positioned(
-            top: -20,
-            right: -6,
-            width: 200,
-            height: 135,
-            child: IgnorePointer(
-              child: CustomPaint(
-                painter: _ChallengesHikerArtPainter(isDark: isDark),
-              ),
-            ),
-          ),
-
-          // Title & 2-line subtitle on the left
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Challenges & Rewards',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: colors.textPrimary,
-                            fontFamily: 'Outfit',
-                            letterSpacing: -0.3,
-                          ),
-                          maxLines: 1,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          'Complete challenges, earn rewards\nand unlock badges',
-                          style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.normal,
-                            color: colors.textSecondary,
-                            fontFamily: 'Inter',
-                            height: 1.3,
-                          ),
-                          maxLines: 2,
-                        ),
-                      ),
-                    ],
+      height: 90,
+      child: ClipRect(
+        child: Stack(
+          children: [
+            // Background scenic hiker with sun & mountain hills, bounded cleanly
+            Positioned(
+              top: 0,
+              right: 0,
+              width: 175,
+              height: 90,
+              child: IgnorePointer(
+                child: ShaderMask(
+                  shaderCallback: (rect) => const LinearGradient(
+                    colors: [Colors.transparent, Colors.white],
+                    begin: Alignment.centerLeft,
+                    end: Alignment(0.35, 0),
+                  ).createShader(rect),
+                  blendMode: BlendMode.dstIn,
+                  child: CustomPaint(
+                    painter: _ChallengesHikerArtPainter(isDark: isDark),
                   ),
                 ),
-                // Spacer for right illustration
-                const SizedBox(width: 80),
-              ],
+              ),
             ),
-          ),
-        ],
+
+            // Title & 2-line subtitle on the left
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Challenges & Rewards',
+                            style: TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                              color: colors.textPrimary,
+                              fontFamily: 'Outfit',
+                              letterSpacing: -0.3,
+                            ),
+                            maxLines: 1,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Complete challenges, earn rewards\nand unlock badges',
+                            style: TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.normal,
+                              color: colors.textSecondary,
+                              fontFamily: 'Inter',
+                              height: 1.3,
+                            ),
+                            maxLines: 2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  // Spacer for right illustration
+                  const SizedBox(width: 72),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_colors_extension.dart';
+import '../../../widgets/common/floating_page_header.dart';
 import '../../../widgets/home/home_bottom_nav.dart';
 import '../domain/models/challenge_models.dart';
 import 'controllers/challenges_controller.dart';
@@ -619,15 +620,15 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
             bottom: !widget.showBottomNav,
             child: Stack(
               children: [
-                // Scrollable content
-                CustomScrollView(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  slivers: [
-                    // 1. Header with Title, 2-line subtitle & Scenic Mountain Hiker
-                    const SliverToBoxAdapter(
-                      child: ChallengesHeader(),
-                    ),
+                // Scrollable content with floating header
+                FloatingScrollHeaderLayout(
+                  headerHeight: 90,
+                  header: const ChallengesHeader(),
+                  bodyBuilder: (context, topInset) => CustomScrollView(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    slivers: [
+                      SliverToBoxAdapter(child: SizedBox(height: topInset)),
 
                     const SliverToBoxAdapter(child: SizedBox(height: 6)),
 
@@ -716,6 +717,7 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                       ),
                     ),
                   ],
+                  ),
                 ),
 
                 // Floating Bottom Nav Bar (when enabled)

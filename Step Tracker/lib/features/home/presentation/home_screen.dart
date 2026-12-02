@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/theme/app_colors_extension.dart';
+import '../../../../widgets/common/floating_page_header.dart';
 import '../../../../widgets/home/home_bottom_nav.dart';
 import '../../../../screens/ai_coach/ai_coach_screen.dart';
 import '../../../../screens/analytics/weekly_analytics_screen.dart';
@@ -141,31 +142,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
             bottom: !widget.showBottomNav,
             child: Stack(
               children: [
-                // Scrollable Home content
-                CustomScrollView(
-                  controller: _scrollController,
-                  physics: const BouncingScrollPhysics(),
-                  scrollCacheExtent: const ScrollCacheExtent.pixels(2500),
-                  slivers: [
-                    // Top breathing space
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: 10),
-                    ),
-
-                    // 1. Header: Logo + StepTracker + Notification Bell
-                    SliverToBoxAdapter(
-                      child: HomeHeader(
-                        hasUnreadNotification: true,
-                        onNotificationTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const NotificationsScreen(),
-                            ),
-                          );
-                        },
+                // Scrollable Home content with floating/immediately-reappearing header
+                FloatingScrollHeaderLayout(
+                  headerHeight: 60,
+                  header: HomeHeader(
+                    hasUnreadNotification: true,
+                    onNotificationTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const NotificationsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  bodyBuilder: (context, topInset) => CustomScrollView(
+                    controller: _scrollController,
+                    physics: const BouncingScrollPhysics(),
+                    scrollCacheExtent: const ScrollCacheExtent.pixels(2500),
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: topInset + 4),
                       ),
-                    ),
 
                     // 2. Greeting Hero: Good Morning, Prateek Kumar 👋 + Hiker Header
                     SliverToBoxAdapter(
@@ -294,6 +292,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       ),
                     ),
                   ],
+                  ),
                 ),
 
                 // Floating Bottom Navigation Bar (when showBottomNav is true)
