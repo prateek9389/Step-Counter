@@ -44,21 +44,21 @@ class CircularProgressRing extends StatelessWidget {
                 children: [
                   Image.asset(
                     'assets/images/green_sneaker_transparent.png',
-                    width: 24,
-                    height: 14,
+                    width: size * 0.36,
+                    height: size * 0.22,
                     fit: BoxFit.contain,
                     errorBuilder: (_, _, _) => Icon(
                       Icons.directions_run_rounded,
-                      size: 16,
+                      size: size * 0.22,
                       color: colors.homeStepsProgressFill,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: size < 90 ? 1 : 2),
                   Text(
                     '$animatedPercent%',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white,
-                      fontSize: 18,
+                      fontSize: size < 90 ? 16 : 18,
                       fontWeight: FontWeight.w800,
                       fontFamily: 'Outfit',
                     ),
