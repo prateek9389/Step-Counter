@@ -54,11 +54,11 @@ class RouteDetailsScreen extends StatelessWidget {
               ),
             ),
             bodyBuilder: (context, topInset) => CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                 sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,

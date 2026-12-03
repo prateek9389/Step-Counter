@@ -50,11 +50,11 @@ class HealthReportsScreen extends ConsumerWidget {
               subtitle: 'AI summaries & fitness insights',
             ),
             bodyBuilder: (context, topInset) => CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverPadding(
-                  padding: const EdgeInsets.all(20),
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                   sliver: SliverList.list(
                     children: [
                       Container(

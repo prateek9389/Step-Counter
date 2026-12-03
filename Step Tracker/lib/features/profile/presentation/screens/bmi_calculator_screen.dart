@@ -172,11 +172,11 @@ class _BmiCalculatorScreenState extends ConsumerState<BmiCalculatorScreen> {
               subtitle: 'Calculate body mass index & healthy range',
             ),
             bodyBuilder: (context, topInset) => CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
                   sliver: SliverToBoxAdapter(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

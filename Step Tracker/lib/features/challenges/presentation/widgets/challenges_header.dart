@@ -14,7 +14,7 @@ class ChallengesHeader extends StatelessWidget {
     final artWidth = (screenWidth * 0.52).clamp(160.0, 225.0);
 
     return SizedBox(
-      height: 96,
+      height: 86,
       child: ClipRect(
         child: Stack(
           children: [
@@ -23,7 +23,7 @@ class ChallengesHeader extends StatelessWidget {
               right: 0,
               bottom: 0,
               width: artWidth,
-              height: 84,
+              height: 76,
               child: IgnorePointer(
                 child: ShaderMask(
                   shaderCallback: (rect) => const LinearGradient(
@@ -46,7 +46,7 @@ class ChallengesHeader extends StatelessWidget {
 
             // Title & 2-line subtitle on the left
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               child: Align(
                 alignment: Alignment.centerLeft,
                 child: FractionallySizedBox(

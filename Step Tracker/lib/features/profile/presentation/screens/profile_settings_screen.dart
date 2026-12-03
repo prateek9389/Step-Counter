@@ -120,13 +120,13 @@ class _ProfileSettingsScreenState extends ConsumerState<ProfileSettingsScreen> {
               subtitle: 'Appearance & preferences',
             ),
             bodyBuilder: (context, topInset) => CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverPadding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
-                    vertical: 12,
+                    vertical: 8,
                   ),
                   sliver: SliverList.list(
                     children: [

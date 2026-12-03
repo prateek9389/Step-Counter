@@ -314,22 +314,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 : null,
           ),
           child: SafeArea(
-            bottom: !widget.showBottomNav,
+            bottom: false,
             child: Stack(
               children: [
                 // Scrollable Content with floating header
                 FloatingScrollHeaderLayout(
-                  headerHeight: 68,
+                  headerHeight: 64,
                   header: ProfileHeader(
                     onSettingsTap: _openSettings,
                   ),
                   bodyBuilder: (context, topInset) => CustomScrollView(
                     controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(child: SizedBox(height: topInset)),
 
-                    const SliverToBoxAdapter(child: SizedBox(height: 8)),
+                    const SliverToBoxAdapter(child: SizedBox(height: 2)),
 
                     // 2. Profile Hero Card (Avatar with edit badge, Name, Email, Level chip)
                     SliverToBoxAdapter(
@@ -425,7 +425,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     // Bottom padding to clear floating nav
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: widget.showBottomNav ? 96 : 32,
+                        height: widget.showBottomNav
+                            ? 84
+                            : MediaQuery.paddingOf(context).bottom + 14,
                       ),
                     ),
                   ],

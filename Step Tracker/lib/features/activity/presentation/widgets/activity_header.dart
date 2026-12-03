@@ -23,7 +23,7 @@ class ActivityHeader extends StatelessWidget {
     final artWidth = (screenWidth * 0.54).clamp(165.0, 230.0);
 
     return SizedBox(
-      height: 100,
+      height: 88,
       child: ClipRect(
         child: Stack(
           children: [
@@ -32,7 +32,7 @@ class ActivityHeader extends StatelessWidget {
               right: 0,
               bottom: 0,
               width: artWidth,
-              height: 84,
+              height: 76,
               child: IgnorePointer(
                 child: Opacity(
                   opacity: isDark ? 0.55 : 0.65,
@@ -58,7 +58,7 @@ class ActivityHeader extends StatelessWidget {
 
             // Foreground Header Controls
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
               child: Align(
                 alignment: Alignment.center,
                 child: Row(

@@ -617,20 +617,18 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                 : null,
           ),
           child: SafeArea(
-            bottom: !widget.showBottomNav,
+            bottom: false,
             child: Stack(
               children: [
                 // Scrollable content with floating header
                 FloatingScrollHeaderLayout(
-                  headerHeight: 96,
+                  headerHeight: 86,
                   header: const ChallengesHeader(),
                   bodyBuilder: (context, topInset) => CustomScrollView(
                     controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(child: SizedBox(height: topInset)),
-
-                    const SliverToBoxAdapter(child: SizedBox(height: 6)),
 
                     // 2. XP & Coins Card (Level badge, XP progress bar, Coins, 4 stat tiles)
                     SliverToBoxAdapter(
@@ -713,7 +711,9 @@ class _ChallengesScreenState extends ConsumerState<ChallengesScreen> {
                     // Bottom padding to clear floating navigation bar
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: widget.showBottomNav ? 96 : 32,
+                        height: widget.showBottomNav
+                            ? 84
+                            : MediaQuery.paddingOf(context).bottom + 14,
                       ),
                     ),
                   ],

@@ -55,7 +55,7 @@ class NotificationsScreen extends ConsumerWidget {
               subtitle: 'Activity milestones & goal alerts',
             ),
             bodyBuilder: (context, topInset) => CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 if (notificationState.notifications.isEmpty)

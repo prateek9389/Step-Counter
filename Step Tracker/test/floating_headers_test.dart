@@ -46,8 +46,24 @@ Future<void> _verifyFloatingHeaderScrollBehavior(
   expect(initialTop, greaterThanOrEqualTo(0.0));
   expect(initialTop, lessThan(100.0));
 
-  // 2. Scroll content up (swipe up) -> header scrolls away out of view.
   final scrollFinder = find.byType(CustomScrollView).first;
+
+  // 1b. Pulling down while already at top should stay clamped with zero bounce gap.
+  await tester.drag(scrollFinder, const Offset(0, 100));
+  await tester.pump();
+  expect(tester.getTopLeft(headerFinder).dy, closeTo(initialTop, 1.0));
+
+  // 2. Partial scroll up (35px) keeps header flush with content (never leaving an empty gap).
+  await tester.drag(scrollFinder, const Offset(0, -35));
+  await tester.pump();
+  final partialOffset = tester.getTopLeft(headerFinder).dy;
+  expect(
+    partialOffset,
+    greaterThan(initialTop - 40.0),
+    reason: 'Header should scroll 1:1 with content instead of jumping off prematurely',
+  );
+
+  // 3. Scroll content further up -> header scrolls completely out of view.
   await tester.drag(scrollFinder, const Offset(0, -300));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -62,7 +78,7 @@ Future<void> _verifyFloatingHeaderScrollBehavior(
     );
   }
 
-  // 3. Scroll slightly down (swipe down) -> header reappears immediately.
+  // 4. Scroll slightly down -> header reappears immediately.
   await tester.drag(scrollFinder, const Offset(0, 70));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));

@@ -87,12 +87,12 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                 : null,
           ),
           child: SafeArea(
-            bottom: !widget.showBottomNav,
+            bottom: false,
             child: Stack(
               children: [
                 // Scrollable content with floating header
                 FloatingScrollHeaderLayout(
-                  headerHeight: 100,
+                  headerHeight: 88,
                   header: ActivityHeader(
                     onBack: _handleBack,
                     onSearch: () {
@@ -101,11 +101,9 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                   ),
                   bodyBuilder: (context, topInset) => CustomScrollView(
                     controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     slivers: [
                       SliverToBoxAdapter(child: SizedBox(height: topInset)),
-
-                      const SliverToBoxAdapter(child: SizedBox(height: 4)),
 
                       // 2. Period Segmented Control (Day | Week | Month | Year)
                       SliverToBoxAdapter(
@@ -190,7 +188,9 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                       // Bottom padding to clear floating nav bar
                       SliverToBoxAdapter(
                         child: SizedBox(
-                          height: widget.showBottomNav ? 96 : 32,
+                          height: widget.showBottomNav
+                              ? 84
+                              : MediaQuery.paddingOf(context).bottom + 14,
                         ),
                       ),
                     ],

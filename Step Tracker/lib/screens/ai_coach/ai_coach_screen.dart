@@ -263,11 +263,11 @@ class _AiCoachScreenState extends ConsumerState<AiCoachScreen> {
                     ),
                     bodyBuilder: (context, topInset) => CustomScrollView(
                       controller: _scrollController,
-                      physics: const BouncingScrollPhysics(),
+                      physics: const ClampingScrollPhysics(),
                       slivers: [
                         SliverToBoxAdapter(child: SizedBox(height: topInset)),
                         SliverPadding(
-                          padding: const EdgeInsets.all(20),
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                           sliver: SliverList.builder(
                             itemCount: coachState.messages.length,
                             itemBuilder: (context, idx) {

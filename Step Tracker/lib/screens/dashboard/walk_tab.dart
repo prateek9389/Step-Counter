@@ -131,11 +131,18 @@ class _WalkTabState extends ConsumerState<WalkTab> {
               ),
             ),
             bodyBuilder: (context, topInset) => CustomScrollView(
-              physics: const BouncingScrollPhysics(),
+              physics: const ClampingScrollPhysics(),
               slivers: [
                 SliverToBoxAdapter(child: SizedBox(height: topInset)),
                 SliverPadding(
-                  padding: const EdgeInsets.fromLTRB(20.0, 12.0, 20.0, 110.0),
+                  padding: EdgeInsets.fromLTRB(
+                    20.0,
+                    8.0,
+                    20.0,
+                    MediaQuery.paddingOf(context).bottom > 0
+                        ? MediaQuery.paddingOf(context).bottom + 14.0
+                        : 88.0,
+                  ),
                   sliver: SliverToBoxAdapter(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

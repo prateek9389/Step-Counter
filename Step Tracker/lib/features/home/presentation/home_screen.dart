@@ -139,12 +139,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                 : null,
           ),
           child: SafeArea(
-            bottom: !widget.showBottomNav,
+            bottom: false,
             child: Stack(
               children: [
                 // Scrollable Home content with floating/immediately-reappearing header
                 FloatingScrollHeaderLayout(
-                  headerHeight: 60,
+                  headerHeight: 56,
                   header: HomeHeader(
                     hasUnreadNotification: true,
                     onNotificationTap: () {
@@ -158,11 +158,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   ),
                   bodyBuilder: (context, topInset) => CustomScrollView(
                     controller: _scrollController,
-                    physics: const BouncingScrollPhysics(),
+                    physics: const ClampingScrollPhysics(),
                     scrollCacheExtent: const ScrollCacheExtent.pixels(2500),
                     slivers: [
                       SliverToBoxAdapter(
-                        child: SizedBox(height: topInset + 4),
+                        child: SizedBox(height: topInset),
                       ),
 
                     // 2. Greeting Hero: Good Morning, Prateek Kumar 👋 + Hiker Header
@@ -288,7 +288,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     // Bottom padding for floating navigation bar
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: widget.showBottomNav ? 96 : 32,
+                        height: widget.showBottomNav
+                            ? 84
+                            : MediaQuery.paddingOf(context).bottom + 14,
                       ),
                     ),
                   ],
