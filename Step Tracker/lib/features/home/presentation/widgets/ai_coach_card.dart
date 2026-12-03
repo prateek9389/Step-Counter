@@ -29,10 +29,12 @@ class AiCoachCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Row(
-            children: [
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
               // Robot image
               SizedBox(
                 width: 38,
@@ -100,6 +102,7 @@ class AiCoachCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

@@ -19,22 +19,24 @@ class CompanionCardsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: AiCoachCard(
-              onTap: onAiCoachTap,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: AiCoachCard(
+                onTap: onAiCoachTap,
+              ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: NextChallengeCard(
-              info: challengeInfo,
-              onTap: onChallengeTap,
+            const SizedBox(width: 12),
+            Expanded(
+              child: NextChallengeCard(
+                info: challengeInfo,
+                onTap: onChallengeTap,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

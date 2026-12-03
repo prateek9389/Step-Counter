@@ -32,10 +32,12 @@ class NextChallengeCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
-          child: Row(
-            children: [
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
               // Trophy illustration
               SizedBox(
                 width: 38,
@@ -117,6 +119,7 @@ class NextChallengeCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
         ),
       ),
     );

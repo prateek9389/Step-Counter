@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stride_ai/features/home/presentation/home_screen.dart';
+import 'package:stride_ai/features/home/presentation/widgets/ai_coach_card.dart';
+import 'package:stride_ai/features/home/presentation/widgets/next_challenge_card.dart';
 import 'package:stride_ai/features/profile/data/profile_local_repository.dart';
 import 'package:stride_ai/features/profile/domain/models/profile_models.dart';
 import 'package:stride_ai/features/profile/presentation/controllers/profile_controller.dart';
@@ -136,9 +138,13 @@ void main() {
             greaterThanOrEqualTo(goalBottom - 2),
           );
 
-          // AI Coach & Next Challenge
+          // AI Coach & Next Challenge match exact dimensions
           expect(find.text('AI Coach'), findsOneWidget);
           expect(find.text('Next Challenge'), findsOneWidget);
+          final aiSize = tester.getSize(find.byType(AiCoachCard));
+          final challengeSize = tester.getSize(find.byType(NextChallengeCard));
+          expect(aiSize.height, equals(challengeSize.height));
+          expect(aiSize.width, equals(challengeSize.width));
 
           // Streak Banner
           expect(find.text('Keep the Streak! 🔥'), findsOneWidget);
