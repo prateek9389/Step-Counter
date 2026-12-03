@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stride_ai/features/activity/presentation/activity_history_screen.dart';
+import 'package:stride_ai/features/activity/presentation/widgets/activity_card.dart';
 import 'package:stride_ai/models/daily_stat.dart';
 import 'package:stride_ai/models/walk_session.dart';
 import 'package:stride_ai/providers/stats_provider.dart';
@@ -135,6 +136,14 @@ void main() {
         expect(find.text('Daily Activity'), findsOneWidget);
         expect(find.text('Newest First'), findsOneWidget);
         expect(find.text('Afternoon Walk'), findsOneWidget);
+        final cardBgLight = find.descendant(
+          of: find.byType(ActivityCard),
+          matching: find.byType(Image),
+        );
+        expect(cardBgLight, findsWidgets);
+        final lightAsset =
+            tester.widget<Image>(cardBgLight.first).image as AssetImage;
+        expect(lightAsset.assetName, 'assets/images/light/activity_card_bg.png');
         expect(find.text('Activity'), findsWidgets);
       });
 
@@ -164,6 +173,14 @@ void main() {
         expect(find.text('This Week'), findsOneWidget);
         expect(find.text('Daily Activity'), findsOneWidget);
         expect(find.text('Afternoon Walk'), findsOneWidget);
+        final cardBgDark = find.descendant(
+          of: find.byType(ActivityCard),
+          matching: find.byType(Image),
+        );
+        expect(cardBgDark, findsWidgets);
+        final darkAsset =
+            tester.widget<Image>(cardBgDark.first).image as AssetImage;
+        expect(darkAsset.assetName, 'assets/images/dark/activity_card_bg.png');
       });
     }
   });

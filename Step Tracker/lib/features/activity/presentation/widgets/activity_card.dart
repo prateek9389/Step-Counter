@@ -77,6 +77,8 @@ class _ActivityCardState extends State<ActivityCard>
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final artWidth = (screenWidth * 0.64).clamp(180.0, 260.0);
     final activity = widget.activity;
 
     return Padding(
@@ -100,17 +102,30 @@ class _ActivityCardState extends State<ActivityCard>
               borderRadius: BorderRadius.circular(24),
               child: Stack(
                 children: [
-                  // Scenic background landscape illustration (trees/hills/mountains)
+                  // Scenic landscape background artwork fitted cleanly on the right side
                   Positioned(
-                    top: 4,
-                    right: 42,
-                    width: 140,
-                    height: 80,
+                    top: 0,
+                    right: 0,
+                    bottom: 0,
+                    width: artWidth,
                     child: IgnorePointer(
-                      child: CustomPaint(
-                        painter: _CardLandscapeArtPainter(
-                          variant: activity.artVariant,
-                          isDark: isDark,
+                      child: Opacity(
+                        opacity: isDark ? 0.65 : 0.72,
+                        child: ShaderMask(
+                          shaderCallback: (rect) => const LinearGradient(
+                            colors: [Colors.transparent, Colors.white],
+                            begin: Alignment.centerLeft,
+                            end: Alignment(0.28, 0),
+                          ).createShader(rect),
+                          blendMode: BlendMode.dstIn,
+                          child: Image.asset(
+                            isDark
+                                ? 'assets/images/dark/activity_card_bg.png'
+                                : 'assets/images/light/activity_card_bg.png',
+                            fit: BoxFit.cover,
+                            alignment: Alignment.bottomRight,
+                            errorBuilder: (_, _, _) => const SizedBox(),
+                          ),
                         ),
                       ),
                     ),
@@ -255,9 +270,13 @@ class _ActivityCardState extends State<ActivityCard>
                           ),
                           decoration: BoxDecoration(
                             color: isDark
-                                ? const Color(0xFF0C2216).withValues(alpha: 0.5)
-                                : const Color(0xFFF9FBF8),
+                                ? const Color(0xFF0C2216).withValues(alpha: 0.78)
+                                : const Color(0xFFF9FBF8).withValues(alpha: 0.86),
                             borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: colors.cardBorder.withValues(alpha: 0.5),
+                              width: 0.8,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -403,139 +422,4 @@ class _ActivityCardState extends State<ActivityCard>
       ],
     );
   }
-}
-
-/// Scenic vector landscape art for the card background (hills, pine forest, or mountains)
-class _CardLandscapeArtPainter extends CustomPainter {
-  final LandscapeArtVariant variant;
-  final bool isDark;
-
-  const _CardLandscapeArtPainter({
-    required this.variant,
-    required this.isDark,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    switch (variant) {
-      case LandscapeArtVariant.hills:
-        _drawHillsAndTrees(canvas, w, h);
-        break;
-      case LandscapeArtVariant.pineForest:
-        _drawPineForest(canvas, w, h);
-        break;
-      case LandscapeArtVariant.mountains:
-        _drawMountains(canvas, w, h);
-        break;
-    }
-  }
-
-  void _drawHillsAndTrees(Canvas canvas, double w, double h) {
-    // Soft gentle rolling hill
-    final hillPath = Path();
-    hillPath.moveTo(0, h * 0.9);
-    hillPath.quadraticBezierTo(w * 0.4, h * 0.45, w, h * 0.7);
-    hillPath.lineTo(w, h);
-    hillPath.lineTo(0, h);
-    hillPath.close();
-
-    final hillPaint = Paint()
-      ..color = (isDark ? const Color(0xFF133621) : const Color(0xFFD4ECD0))
-          .withValues(alpha: 0.6)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(hillPath, hillPaint);
-
-    // Deciduous rounded trees
-    _drawDeciduousTree(canvas, w * 0.35, h * 0.52, 14, 18);
-    _drawDeciduousTree(canvas, w * 0.52, h * 0.48, 16, 20);
-    _drawDeciduousTree(canvas, w * 0.70, h * 0.58, 12, 16);
-  }
-
-  void _drawDeciduousTree(Canvas canvas, double x, double y, double r, double trunkH) {
-    // Trunk
-    final trunkPaint = Paint()
-      ..color = isDark ? const Color(0xFF2E382F) : const Color(0xFF78716C)
-      ..strokeWidth = 2.0;
-    canvas.drawLine(Offset(x, y), Offset(x, y + trunkH * 0.5), trunkPaint);
-
-    // Foliage
-    final foliagePaint = Paint()
-      ..color = (isDark ? const Color(0xFF22C55E) : const Color(0xFF65A30D))
-          .withValues(alpha: 0.75)
-      ..style = PaintingStyle.fill;
-    canvas.drawCircle(Offset(x, y - 2), r * 0.7, foliagePaint);
-  }
-
-  void _drawPineForest(Canvas canvas, double w, double h) {
-    // Forest hill slope
-    final slope = Path();
-    slope.moveTo(0, h * 0.85);
-    slope.quadraticBezierTo(w * 0.5, h * 0.55, w, h * 0.65);
-    slope.lineTo(w, h);
-    slope.lineTo(0, h);
-    slope.close();
-
-    final slopePaint = Paint()
-      ..color = (isDark ? const Color(0xFF133621) : const Color(0xFFCDE8C0))
-          .withValues(alpha: 0.55)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(slope, slopePaint);
-
-    // Pine trees
-    _drawPineTree(canvas, w * 0.30, h * 0.65, 12, 22);
-    _drawPineTree(canvas, w * 0.45, h * 0.58, 14, 26);
-    _drawPineTree(canvas, w * 0.60, h * 0.52, 16, 30);
-    _drawPineTree(canvas, w * 0.76, h * 0.60, 13, 24);
-  }
-
-  void _drawPineTree(Canvas canvas, double x, double y, double w, double h) {
-    final pinePaint = Paint()
-      ..color = (isDark ? const Color(0xFF15803D) : const Color(0xFF15803D))
-          .withValues(alpha: 0.75)
-      ..style = PaintingStyle.fill;
-
-    // 3 tiered triangles
-    void drawTier(double cy, double tierW, double tierH) {
-      final p = Path();
-      p.moveTo(x, cy - tierH);
-      p.lineTo(x - tierW / 2, cy);
-      p.lineTo(x + tierW / 2, cy);
-      p.close();
-      canvas.drawPath(p, pinePaint);
-    }
-
-    drawTier(y - h * 0.4, w * 0.6, h * 0.45);
-    drawTier(y - h * 0.15, w * 0.8, h * 0.45);
-    drawTier(y + h * 0.10, w, h * 0.45);
-  }
-
-  void _drawMountains(Canvas canvas, double w, double h) {
-    // Jagged mountain silhouette
-    final mtnPath = Path();
-    mtnPath.moveTo(0, h * 0.85);
-    mtnPath.lineTo(w * 0.3, h * 0.50);
-    mtnPath.lineTo(w * 0.55, h * 0.68);
-    mtnPath.lineTo(w * 0.8, h * 0.42);
-    mtnPath.lineTo(w, h * 0.60);
-    mtnPath.lineTo(w, h);
-    mtnPath.lineTo(0, h);
-    mtnPath.close();
-
-    final mtnPaint = Paint()
-      ..color = (isDark ? const Color(0xFF163E27) : const Color(0xFF86EFAC))
-          .withValues(alpha: 0.5)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(mtnPath, mtnPaint);
-
-    // Pine trees on mountain foreground
-    _drawPineTree(canvas, w * 0.65, h * 0.68, 11, 20);
-    _drawPineTree(canvas, w * 0.85, h * 0.72, 10, 18);
-  }
-
-  @override
-  bool shouldRepaint(covariant _CardLandscapeArtPainter oldDelegate) =>
-      oldDelegate.variant != variant || oldDelegate.isDark != isDark;
 }
