@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../widgets/common/floating_page_header.dart';
 import '../../../../widgets/home/home_bottom_nav.dart';
@@ -8,10 +9,12 @@ import 'controllers/activity_controller.dart';
 import 'widgets/activity_card.dart';
 import 'widgets/activity_header.dart';
 import 'widgets/day_selector.dart';
+import 'widgets/period_activity_charts.dart';
 import 'widgets/period_selector.dart';
 import 'widgets/sort_dropdown.dart';
 import 'widgets/week_navigator.dart';
 import 'widgets/week_summary_card.dart';
+import '../domain/models/activity_entry.dart';
 
 /// Single Activity History screen driven entirely by ThemeExtension tokens.
 /// Recreates both Light and Dark modes faithfully from reference mockups.
@@ -95,9 +98,6 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                     onSearch: () {
                       _showSearchBottomSheet(context);
                     },
-                    onFilter: () {
-                      _showFilterBottomSheet(context);
-                    },
                   ),
                   bodyBuilder: (context, topInset) => CustomScrollView(
                     controller: _scrollController,
@@ -105,102 +105,95 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
                     slivers: [
                       SliverToBoxAdapter(child: SizedBox(height: topInset)),
 
-                    const SliverToBoxAdapter(child: SizedBox(height: 4)),
+                      const SliverToBoxAdapter(child: SizedBox(height: 4)),
 
-                    // 2. Period Segmented Control (Day | Week | Month | Year)
-                    SliverToBoxAdapter(
-                      child: PeriodSelector(
-                        selectedPeriod: activityState.selectedPeriod,
-                        onPeriodSelected: controller.selectPeriod,
-                      ),
-                    ),
-
-                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-                    // 3. This Week Summary Hero Card
-                    SliverToBoxAdapter(
-                      child: WeekSummaryCard(
-                        summary: activityState.weekSummary,
-                      ),
-                    ),
-
-                    const SliverToBoxAdapter(child: SizedBox(height: 16)),
-
-                    // 4. Week Navigator Row (Nov 23 - Nov 29, 2026)
-                    SliverToBoxAdapter(
-                      child: WeekNavigator(
-                        dateRangeText: activityState.weekSummary.formattedFullRange,
-                        onPrevious: controller.previousWeek,
-                        onNext: controller.nextWeek,
-                      ),
-                    ),
-
-                    const SliverToBoxAdapter(child: SizedBox(height: 14)),
-
-                    // 5. 7-Day Selector Strip (Mon 23 ... Sun 29)
-                    SliverToBoxAdapter(
-                      child: DaySelector(
-                        days: activityState.days,
-                        selectedDate: activityState.selectedDay,
-                        onDaySelected: controller.selectDay,
-                      ),
-                    ),
-
-                    const SliverToBoxAdapter(child: SizedBox(height: 20)),
-
-                    // 6. Daily Activity Section Header + Sort Dropdown
-                    SliverToBoxAdapter(
-                      child: SortDropdownHeader(
-                        selectedSort: activityState.sortOrder,
-                        onSortChanged: controller.setSortOrder,
-                      ),
-                    ),
-
-                    const SliverToBoxAdapter(child: SizedBox(height: 10)),
-
-                    // 7. Activity Cards List
-                    if (activityState.activities.isEmpty)
+                      // 2. Period Segmented Control (Day | Week | Month | Year)
                       SliverToBoxAdapter(
-                        child: _buildEmptyState(colors),
-                      )
-                    else
-                      SliverList(
-                        delegate: SliverChildBuilderDelegate(
-                          (context, index) {
-                            final activity = activityState.activities[index];
-                            return TweenAnimationBuilder<double>(
-                              key: ValueKey(activity.id),
-                              tween: Tween(begin: 0.0, end: 1.0),
-                              duration: Duration(milliseconds: 320 + index * 90),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, value, child) {
-                                return Opacity(
-                                  opacity: value,
-                                  child: Transform.translate(
-                                    offset: Offset(0, 14 * (1 - value)),
-                                    child: child,
-                                  ),
-                                );
-                              },
-                              child: ActivityCard(
-                                activity: activity,
-                                onTap: () {
-                                  _showActivityDetailsModal(context, activity);
-                                },
-                              ),
-                            );
-                          },
-                          childCount: activityState.activities.length,
+                        child: PeriodSelector(
+                          selectedPeriod: activityState.selectedPeriod,
+                          onPeriodSelected: controller.selectPeriod,
                         ),
                       ),
 
-                    // Bottom padding to clear floating nav bar
-                    SliverToBoxAdapter(
-                      child: SizedBox(
-                        height: widget.showBottomNav ? 96 : 32,
+                      if (activityState.searchQuery.isNotEmpty) ...[
+                        const SliverToBoxAdapter(child: SizedBox(height: 10)),
+                        SliverToBoxAdapter(
+                          child: _buildActiveSearchBanner(
+                            colors: colors,
+                            query: activityState.searchQuery,
+                            onClear: () => controller.setSearchQuery(''),
+                          ),
+                        ),
+                      ],
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                      // 3-5. Period-specific Summary Hero, Navigator & Breakdown Section
+                      ..._buildPeriodContentSlivers(
+                        state: activityState,
+                        controller: controller,
                       ),
-                    ),
-                  ],
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 20)),
+
+                      // 6. Activity Section Header + Sort Dropdown
+                      SliverToBoxAdapter(
+                        child: SortDropdownHeader(
+                          title: _activitySectionTitle(activityState),
+                          selectedSort: activityState.sortOrder,
+                          onSortChanged: controller.setSortOrder,
+                        ),
+                      ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 10)),
+
+                      // 7. Activity Cards List
+                      if (activityState.activities.isEmpty)
+                        SliverToBoxAdapter(
+                          child: _buildEmptyState(colors, activityState),
+                        )
+                      else
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              final activity = activityState.activities[index];
+                              return TweenAnimationBuilder<double>(
+                                key: ValueKey(activity.id),
+                                tween: Tween(begin: 0.0, end: 1.0),
+                                duration:
+                                    Duration(milliseconds: 320 + index * 90),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, value, child) {
+                                  return Opacity(
+                                    opacity: value,
+                                    child: Transform.translate(
+                                      offset: Offset(0, 14 * (1 - value)),
+                                      child: child,
+                                    ),
+                                  );
+                                },
+                                child: ActivityCard(
+                                  activity: activity,
+                                  onTap: () {
+                                    _showActivityDetailsModal(
+                                      context,
+                                      activity,
+                                    );
+                                  },
+                                ),
+                              );
+                            },
+                            childCount: activityState.activities.length,
+                          ),
+                        ),
+
+                      // Bottom padding to clear floating nav bar
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: widget.showBottomNav ? 96 : 32,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
 
@@ -229,7 +222,303 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
     );
   }
 
-  Widget _buildEmptyState(AppColorsExtension colors) {
+  List<Widget> _buildPeriodContentSlivers({
+    required ActivityState state,
+    required ActivityNotifier controller,
+  }) {
+    switch (state.selectedPeriod) {
+      case 'Day':
+        final daySummary = state.daySummary;
+        return [
+          SliverToBoxAdapter(
+            child: WeekSummaryCard(
+              summary: daySummary.asSummary,
+              title: daySummary.formattedTitle,
+              dateRangeText: daySummary.formattedFullDate,
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          SliverToBoxAdapter(
+            child: WeekNavigator(
+              dateRangeText: daySummary.formattedNavDate,
+              onPrevious: controller.previousPeriod,
+              onNext: controller.nextPeriod,
+              previousTooltip: 'Previous day',
+              nextTooltip: 'Next day',
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          SliverToBoxAdapter(
+            child: PeriodBarChartCard(
+              title: 'Hourly Breakdown',
+              subtitle: '${daySummary.asSummary.formattedSteps} steps',
+              entries: daySummary.hourlyBuckets,
+              emptyHint: 'No hourly steps recorded for this day yet',
+            ),
+          ),
+        ];
+
+      case 'Month':
+        final monthSummary = state.monthSummary;
+        final bestDayLabel = monthSummary.bestDayDate != null
+            ? DateFormat('MMM d').format(monthSummary.bestDayDate!)
+            : 'No steps yet';
+        return [
+          SliverToBoxAdapter(
+            child: WeekSummaryCard(
+              summary: monthSummary.asSummary,
+              title: monthSummary.formattedTitle,
+              dateRangeText: monthSummary.formattedRange,
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          SliverToBoxAdapter(
+            child: WeekNavigator(
+              dateRangeText: monthSummary.formattedMonthYear,
+              onPrevious: controller.previousPeriod,
+              onNext: controller.nextPeriod,
+              previousTooltip: 'Previous month',
+              nextTooltip: 'Next month',
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          SliverToBoxAdapter(
+            child: PeriodKpiStrip(
+              items: [
+                (
+                  label: 'Active Days',
+                  value:
+                      '${monthSummary.activeDays}/${monthSummary.daysInMonth}',
+                  hint: 'Days walked',
+                  icon: Icons.event_available_rounded,
+                ),
+                (
+                  label: 'Daily Avg',
+                  value: NumberFormat('#,###')
+                      .format(monthSummary.averageDailySteps),
+                  hint: 'steps / active day',
+                  icon: Icons.trending_up_rounded,
+                ),
+                (
+                  label: 'Best Day',
+                  value: NumberFormat('#,###').format(monthSummary.bestDaySteps),
+                  hint: bestDayLabel,
+                  icon: Icons.emoji_events_rounded,
+                ),
+              ],
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          SliverToBoxAdapter(
+            child: MonthCalendarCard(
+              summary: monthSummary,
+              selectedDate: state.selectedDay,
+              onDaySelected: controller.selectDay,
+            ),
+          ),
+        ];
+
+      case 'Year':
+        final yearSummary = state.yearSummary;
+        final isCompact = MediaQuery.of(context).size.width < 360;
+        final entries = yearSummary.months
+            .map(
+              (m) => PeriodBarEntry(
+                label: m.shortLabel,
+                fullLabel: m.fullLabel,
+                steps: m.steps,
+                isHighlighted: m.isHighlighted,
+              ),
+            )
+            .toList();
+        return [
+          SliverToBoxAdapter(
+            child: WeekSummaryCard(
+              summary: yearSummary.asSummary,
+              title: yearSummary.formattedTitle,
+              dateRangeText: yearSummary.formattedRange,
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          SliverToBoxAdapter(
+            child: WeekNavigator(
+              dateRangeText: '${yearSummary.year}',
+              onPrevious: controller.previousPeriod,
+              onNext: controller.nextPeriod,
+              previousTooltip: 'Previous year',
+              nextTooltip: 'Next year',
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          SliverToBoxAdapter(
+            child: PeriodKpiStrip(
+              items: [
+                (
+                  label: 'Active Days',
+                  value: '${yearSummary.activeDays}',
+                  hint: 'In ${yearSummary.year}',
+                  icon: Icons.calendar_today_rounded,
+                ),
+                (
+                  label: 'Active Months',
+                  value: '${yearSummary.activeMonths}/12',
+                  hint: 'Months with steps',
+                  icon: Icons.date_range_rounded,
+                ),
+                (
+                  label: 'Best Month',
+                  value: yearSummary.bestMonthName,
+                  hint: yearSummary.bestMonthSteps > 0
+                      ? '${NumberFormat.compact().format(yearSummary.bestMonthSteps)} steps'
+                      : 'No steps yet',
+                  icon: Icons.emoji_events_rounded,
+                ),
+              ],
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          SliverToBoxAdapter(
+            child: PeriodBarChartCard(
+              title: 'Monthly Steps',
+              subtitle: state.selectedMonth != null
+                  ? 'Tap active month to clear'
+                  : 'Tap month to filter',
+              entries: entries,
+              barWidth: isCompact ? 10 : 12,
+              onBarTap: (idx) => controller.selectMonth(idx + 1),
+              emptyHint: 'No monthly steps recorded in ${yearSummary.year} yet',
+            ),
+          ),
+        ];
+
+      case 'Week':
+      default:
+        return [
+          SliverToBoxAdapter(
+            child: WeekSummaryCard(
+              summary: state.weekSummary,
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 16)),
+          SliverToBoxAdapter(
+            child: WeekNavigator(
+              dateRangeText: state.weekSummary.formattedFullRange,
+              onPrevious: controller.previousPeriod,
+              onNext: controller.nextPeriod,
+              previousTooltip: 'Previous week',
+              nextTooltip: 'Next week',
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 14)),
+          SliverToBoxAdapter(
+            child: DaySelector(
+              days: state.days,
+              selectedDate: state.selectedDay,
+              onDaySelected: controller.selectDay,
+            ),
+          ),
+        ];
+    }
+  }
+
+  String _activitySectionTitle(ActivityState state) {
+    switch (state.selectedPeriod) {
+      case 'Day':
+        return 'Day Workouts';
+      case 'Month':
+        if (state.selectedDay != null) {
+          return DateFormat('EEE, MMM d').format(state.selectedDay!);
+        }
+        return 'Monthly Activities';
+      case 'Year':
+        if (state.selectedMonth != null) {
+          final monthName = DateFormat('MMMM').format(
+            DateTime(state.anchorDate.year, state.selectedMonth!, 1),
+          );
+          return '$monthName Activities';
+        }
+        return 'Yearly Activities';
+      case 'Week':
+      default:
+        return 'Daily Activity';
+    }
+  }
+
+  Widget _buildActiveSearchBanner({
+    required AppColorsExtension colors,
+    required String query,
+    required VoidCallback onClear,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: colors.softGreenFill,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.cardBorder),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.search_rounded, size: 16, color: colors.circleButtonIcon),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Filtering by "$query"',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: colors.textPrimary,
+                  fontFamily: 'Inter',
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            GestureDetector(
+              onTap: onClear,
+              child: Icon(
+                Icons.close_rounded,
+                size: 18,
+                color: colors.circleButtonIcon,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(AppColorsExtension colors, ActivityState state) {
+    final String heading;
+    final String hint;
+
+    if (state.searchQuery.isNotEmpty) {
+      heading = 'No matching walks found';
+      hint = 'Clear search filter to view all recorded walks.';
+    } else {
+      switch (state.selectedPeriod) {
+        case 'Day':
+          heading = 'No walks recorded on this day';
+          hint = 'Use the arrows above to browse other days.';
+          break;
+        case 'Month':
+          heading = state.selectedDay != null
+              ? 'No activities recorded for this date'
+              : 'No activities recorded for this month';
+          hint = 'Tap another day or switch months to inspect walks.';
+          break;
+        case 'Year':
+          heading = 'No activities recorded for this year';
+          hint = 'Use the year arrows or complete a walk to track yearly progress.';
+          break;
+        case 'Week':
+        default:
+          heading = 'No activities recorded for this date';
+          hint = 'Tap any completed day chip above to view historical walks.';
+          break;
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
       child: Container(
@@ -251,7 +540,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'No activities recorded for this date',
+              heading,
               style: TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.bold,
@@ -262,7 +551,7 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Tap any completed day chip above to view historical walks.',
+              hint,
               style: TextStyle(
                 fontSize: 13,
                 color: colors.textSecondary,
@@ -278,127 +567,19 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
 
   void _showSearchBottomSheet(BuildContext context) {
     final colors = context.appColors;
-    showModalBottomSheet(
+    final currentQuery = ref.read(activityControllerProvider).searchQuery;
+    showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: colors.cardBackground,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.textMuted.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Search Activities',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: colors.textPrimary,
-                  fontFamily: 'Outfit',
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                autofocus: true,
-                decoration: InputDecoration(
-                  hintText: 'Search by title, time, or metrics...',
-                  prefixIcon: Icon(Icons.search_rounded, color: colors.limeAccent),
-                  filled: true,
-                  fillColor: colors.softGreenFill.withValues(alpha: 0.4),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    borderSide: BorderSide.none,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showFilterBottomSheet(BuildContext context) {
-    final colors = context.appColors;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: colors.cardBackground,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (ctx) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: colors.textMuted.withValues(alpha: 0.4),
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Filter Activities',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: colors.textPrimary,
-                  fontFamily: 'Outfit',
-                ),
-              ),
-              const SizedBox(height: 14),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _buildFilterChip('All Walks', true, colors),
-                  _buildFilterChip('Outdoor GPS', false, colors),
-                  _buildFilterChip('Morning Only', false, colors),
-                  _buildFilterChip('> 5,000 steps', false, colors),
-                ],
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildFilterChip(String label, bool isSelected, AppColorsExtension colors) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected ? colors.primaryDarkGreenStart : colors.softGreenFill,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 12.5,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-          color: isSelected ? Colors.white : colors.textPrimary,
-        ),
+      builder: (_) => _ActivitySearchSheet(
+        initialQuery: currentQuery,
+        onQueryChanged: (value) {
+          ref.read(activityControllerProvider.notifier).setSearchQuery(value);
+        },
       ),
     );
   }
@@ -525,6 +706,112 @@ class _ActivityHistoryScreenState extends ConsumerState<ActivityHistoryScreen> {
           style: TextStyle(fontSize: 11, color: colors.textSecondary),
         ),
       ],
+    );
+  }
+}
+
+class _ActivitySearchSheet extends StatefulWidget {
+  final String initialQuery;
+  final ValueChanged<String> onQueryChanged;
+
+  const _ActivitySearchSheet({
+    required this.initialQuery,
+    required this.onQueryChanged,
+  });
+
+  @override
+  State<_ActivitySearchSheet> createState() => _ActivitySearchSheetState();
+}
+
+class _ActivitySearchSheetState extends State<_ActivitySearchSheet> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialQuery);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        20,
+        20,
+        MediaQuery.of(context).viewInsets.bottom + 28,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colors.textMuted.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'Search Activities',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: colors.textPrimary,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+              TextButton(
+                onPressed: () {
+                  _controller.clear();
+                  widget.onQueryChanged('');
+                  Navigator.pop(context);
+                },
+                child: Text(
+                  'Reset',
+                  style: TextStyle(color: colors.sortActionColor),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onChanged: widget.onQueryChanged,
+            onSubmitted: (_) => Navigator.pop(context),
+            decoration: InputDecoration(
+              hintText: 'Search by title, month, or steps...',
+              prefixIcon: Icon(Icons.search_rounded, color: colors.limeAccent),
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.check_rounded),
+                onPressed: () => Navigator.pop(context),
+              ),
+              filled: true,
+              fillColor: colors.softGreenFill.withValues(alpha: 0.4),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(16),
+                borderSide: BorderSide.none,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -27,7 +27,7 @@ class WeeklyProgressCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Container(
-        padding: EdgeInsets.all(isCompact ? 14 : 18),
+        padding: EdgeInsets.all(isCompact ? 14 : 16),
         decoration: BoxDecoration(
           color: colors.cardBackground,
           borderRadius: BorderRadius.circular(24),
@@ -104,7 +104,6 @@ class WeeklyProgressCard extends StatelessWidget {
               children: [
                 // 7 Days Bar Chart
                 Expanded(
-                  flex: isCompact ? 11 : 12,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.end,
@@ -140,7 +139,7 @@ class WeeklyProgressCard extends StatelessWidget {
                               curve: Curves.easeOutCubic,
                               builder: (context, value, _) {
                                 return Container(
-                                  width: isCompact ? 10 : 13,
+                                  width: isCompact ? 10 : 12,
                                   height: value,
                                   decoration: BoxDecoration(
                                     color: day.isHighlighted
@@ -157,18 +156,31 @@ class WeeklyProgressCard extends StatelessWidget {
 
                             const SizedBox(height: 6),
 
-                            // Day name
-                            Text(
-                              day.dayName,
-                              style: TextStyle(
-                                fontSize: isCompact ? 9.5 : 11,
-                                fontWeight: day.isHighlighted
-                                    ? FontWeight.bold
-                                    : FontWeight.w500,
-                                fontFamily: 'Inter',
-                                color: day.isHighlighted
-                                    ? colors.textPrimary
-                                    : colors.textSecondary,
+                            // Single-line Day name guaranteed not to wrap
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 1),
+                              child: SizedBox(
+                                height: 15,
+                                child: Center(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      day.dayName,
+                                      maxLines: 1,
+                                      softWrap: false,
+                                      style: TextStyle(
+                                        fontSize: isCompact ? 10 : 11,
+                                        fontWeight: day.isHighlighted
+                                            ? FontWeight.bold
+                                            : FontWeight.w500,
+                                        fontFamily: 'Inter',
+                                        color: day.isHighlighted
+                                            ? colors.textPrimary
+                                            : colors.textSecondary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                           ],
@@ -178,110 +190,44 @@ class WeeklyProgressCard extends StatelessWidget {
                   ),
                 ),
 
-                SizedBox(width: isCompact ? 8 : 14),
+                SizedBox(width: isCompact ? 6 : 10),
 
                 // Vertical Divider
                 Container(
                   width: 1.0,
-                  height: 90,
+                  height: 98,
                   color: isDark
                       ? const Color(0x28A3E635)
                       : colors.verticalDividerColor,
                 ),
 
-                SizedBox(width: isCompact ? 8 : 14),
+                SizedBox(width: isCompact ? 6 : 10),
 
-                // Right metrics: Goal & Best Day
-                Expanded(
-                  flex: isCompact ? 9 : 8,
+                // Right metrics: Goal & Best Day with "steps" neatly below each count
+                SizedBox(
+                  width: isCompact ? 78 : 88,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Goal
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Icon(
-                            Icons.track_changes_rounded,
-                            size: 18,
-                            color: isDark
-                                ? colors.limeAccent
-                                : const Color(0xFF0F766E),
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Goal',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    fontFamily: 'Inter',
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '${_formatNumber(stats.goal)} steps',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Outfit',
-                                      color: colors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      _buildRightMetric(
+                        icon: Icons.track_changes_rounded,
+                        iconColor: isDark
+                            ? colors.limeAccent
+                            : const Color(0xFF0F766E),
+                        label: 'Goal',
+                        value: _formatNumber(stats.goal),
+                        colors: colors,
+                        isCompact: isCompact,
                       ),
-
-                      const SizedBox(height: 14),
-
-                      // Best Day
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.emoji_events_rounded,
-                            size: 18,
-                            color: Color(0xFFF59E0B),
-                          ),
-                          const SizedBox(width: 7),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Best Day',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                    fontFamily: 'Inter',
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                                FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Text(
-                                    '${_formatNumber(stats.bestDaySteps)} steps',
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.bold,
-                                      fontFamily: 'Outfit',
-                                      color: colors.textPrimary,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      const SizedBox(height: 12),
+                      _buildRightMetric(
+                        icon: Icons.emoji_events_rounded,
+                        iconColor: const Color(0xFFF59E0B),
+                        label: 'Best Day',
+                        value: _formatNumber(stats.bestDaySteps),
+                        colors: colors,
+                        isCompact: isCompact,
                       ),
                     ],
                   ),
@@ -291,6 +237,82 @@ class WeeklyProgressCard extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildRightMetric({
+    required IconData icon,
+    required Color iconColor,
+    required String label,
+    required String value,
+    required AppColorsExtension colors,
+    required bool isCompact,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 2),
+          child: Icon(
+            icon,
+            size: 16,
+            color: iconColor,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w500,
+                    fontFamily: 'Inter',
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 1),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: TextStyle(
+                    fontSize: isCompact ? 13 : 14,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Outfit',
+                    color: colors.textPrimary,
+                    height: 1.15,
+                  ),
+                ),
+              ),
+              Text(
+                'steps',
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w500,
+                  fontFamily: 'Inter',
+                  color: colors.textSecondary,
+                  height: 1.1,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

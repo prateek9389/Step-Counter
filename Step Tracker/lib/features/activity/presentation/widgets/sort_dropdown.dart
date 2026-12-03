@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 
-/// Section header for Daily Activity list with a popup sort dropdown.
+/// Section header for Activity list with a popup sort dropdown.
 class SortDropdownHeader extends StatelessWidget {
+  final String title;
   final String selectedSort;
   final ValueChanged<String> onSortChanged;
 
@@ -14,6 +15,7 @@ class SortDropdownHeader extends StatelessWidget {
 
   const SortDropdownHeader({
     super.key,
+    this.title = 'Daily Activity',
     required this.selectedSort,
     required this.onSortChanged,
   });
@@ -34,7 +36,7 @@ class SortDropdownHeader extends StatelessWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                'Daily Activity',
+                title,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,

@@ -257,6 +257,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Current Weight Log'), findsOneWidget);
+      expect(find.text('BMI Calculator'), findsOneWidget);
+
+      // Open BMI Calculator from Weight History & BMI
+      await tester.tap(find.text('BMI Calculator'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('BMI Calculator'), findsOneWidget);
+      expect(find.text('Calculated BMI'), findsOneWidget);
+      expect(find.text('23.4'), findsOneWidget);
+
+      // Switch to Imperial and back to Metric without overflow
+      await tester.tap(find.text('Imperial (ft / lbs)'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Metric (cm / kg)'));
+      await tester.pumpAndSettle();
+
+      // Update numeric weight field and save back to profile
+      final weightInput = find.widgetWithText(TextField, '74.0');
+      await tester.enterText(weightInput, '80.0');
+      await tester.pumpAndSettle();
+      expect(find.text('25.2'), findsOneWidget);
+
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -350),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save to Profile'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.textContaining('Saved BMI 25.2'),
+        findsOneWidget,
+      );
+
+      // Swipe slightly down to snap header back, go back, and verify updated WeightHistoryScreen
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, 140),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Back').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Weight History & BMI'), findsOneWidget);
+      expect(find.text('25.2'), findsOneWidget);
+      expect(find.textContaining('80.0 kg'), findsOneWidget);
     });
   });
 }

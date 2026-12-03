@@ -6,6 +6,7 @@ import 'package:stride_ai/features/activity/presentation/activity_history_screen
 import 'package:stride_ai/features/challenges/presentation/challenges_screen.dart';
 import 'package:stride_ai/features/home/presentation/home_screen.dart';
 import 'package:stride_ai/features/profile/presentation/profile_screen.dart';
+import 'package:stride_ai/features/profile/presentation/screens/bmi_calculator_screen.dart';
 import 'package:stride_ai/features/profile/presentation/screens/health_reports_screen.dart';
 import 'package:stride_ai/features/profile/presentation/screens/profile_settings_screen.dart';
 import 'package:stride_ai/features/profile/presentation/screens/weight_history_screen.dart';
@@ -166,6 +167,7 @@ void main() {
         for (final entry in <String, Widget>{
           'Settings': const ProfileSettingsScreen(),
           'Weight History & BMI': const WeightHistoryScreen(),
+          'BMI Calculator': const BmiCalculatorScreen(),
           'Weekly Health Reports': const HealthReportsScreen(),
           'Notifications': const NotificationsScreen(),
           'Workout Detail': RouteDetailsScreen(activity: sampleSession),

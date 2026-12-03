@@ -126,6 +126,9 @@ void main() {
 
         expect(find.text('Activity History'), findsOneWidget);
         expect(find.text('Your walking journey & progress'), findsOneWidget);
+        expect(find.byTooltip('Filter'), findsNothing);
+        expect(find.byIcon(Icons.tune_rounded), findsNothing);
+        expect(find.byTooltip('Search'), findsOneWidget);
         expect(find.text('This Week'), findsOneWidget);
         expect(find.text('Mon'), findsWidgets);
         expect(find.text('Sun'), findsOneWidget);
@@ -188,8 +191,10 @@ void main() {
       expect(find.text('36,420'), findsNothing);
     });
 
-    testWidgets('Period selector switches tabs smoothly', (tester) async {
-      tester.view.physicalSize = const Size(390, 844);
+    testWidgets(
+        'Period selector renders Day, Month, and Year pages with real data',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() => tester.view.resetPhysicalSize());
 
@@ -204,13 +209,111 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Month'));
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-
+      // Switch to Day view -> real day stats, hourly breakdown, and day workouts
       await tester.tap(find.text('Day'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+      expect(find.text('Today'), findsOneWidget);
+      expect(find.text('Hourly Breakdown'), findsOneWidget);
+      expect(find.text('Day Workouts'), findsOneWidget);
+      expect(find.text('Afternoon Walk'), findsOneWidget);
+
+      // Navigate Previous day -> resets cleanly with no crash
+      await tester.tap(find.byTooltip('Previous day'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('Next day'), findsOneWidget);
+
+      // Switch to Month view -> KPIs, calendar, and monthly real activities
+      await tester.tap(find.text('Month'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('This Month'), findsOneWidget);
+      expect(find.text('Monthly Calendar'), findsOneWidget);
+      expect(find.text('Active Days'), findsOneWidget);
+      expect(find.text('Daily Avg'), findsOneWidget);
+      expect(find.text('Best Day'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Monthly Activities'),
+        150,
+        scrollable: find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(find.text('Monthly Activities'), findsOneWidget);
+
+      // Scroll back to top before navigating Previous/Next month
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+      await tester.pumpAndSettle();
+
+      // Navigate Previous month cleanly
+      await tester.tap(find.byTooltip('Previous month'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('This Month'), findsNothing);
+      await tester.tap(find.byTooltip('Next month'));
+      await tester.pumpAndSettle();
+      expect(find.text('This Month'), findsOneWidget);
+
+      // Switch to Year view -> 12-month bars, yearly KPIs, and yearly activities
+      await tester.tap(find.text('Year'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('This Year'), findsOneWidget);
+      expect(find.text('Monthly Steps'), findsOneWidget);
+      expect(find.text('Active Months'), findsOneWidget);
+      expect(find.text('Best Month'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Yearly Activities'),
+        150,
+        scrollable: find.descendant(
+          of: find.byType(CustomScrollView),
+          matching: find.byType(Scrollable),
+        ),
+      );
+      expect(find.text('Yearly Activities'), findsOneWidget);
+
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 500));
+      await tester.pumpAndSettle();
+
+      // Navigate Previous year cleanly
+      await tester.tap(find.byTooltip('Previous year'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('${now.year - 1}'), findsWidgets);
+    });
+
+    testWidgets(
+        'Day, Month, and Year views render cleanly in Dark mode on compact 320px screen',
+        (tester) async {
+      tester.view.physicalSize = const Size(320, 568);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() => tester.view.resetPhysicalSize());
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: realDataOverrides(),
+          child: MaterialApp(
+            darkTheme: AppTheme.darkTheme,
+            themeMode: ThemeMode.dark,
+            home: const ActivityHistoryScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      for (final period in ['Day', 'Month', 'Year', 'Week']) {
+        await tester.tap(find.text(period));
+        await tester.pumpAndSettle();
+        expect(
+          tester.takeException(),
+          isNull,
+          reason: 'No overflow on $period at 320x568 Dark mode',
+        );
+      }
     });
 
     testWidgets('Day selector chip selection and week navigator tap',

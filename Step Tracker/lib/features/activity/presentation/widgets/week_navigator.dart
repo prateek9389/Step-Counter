@@ -1,18 +1,22 @@
 import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 
-/// Week range navigator row with left & right circular chevron buttons
+/// Period range navigator row with left & right circular chevron buttons
 /// and centered date range text.
 class WeekNavigator extends StatelessWidget {
   final String dateRangeText;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
+  final String previousTooltip;
+  final String nextTooltip;
 
   const WeekNavigator({
     super.key,
     required this.dateRangeText,
     required this.onPrevious,
     required this.onNext,
+    this.previousTooltip = 'Previous week',
+    this.nextTooltip = 'Next week',
   });
 
   @override
@@ -29,7 +33,7 @@ class WeekNavigator extends StatelessWidget {
             icon: Icons.chevron_left_rounded,
             onTap: onPrevious,
             colors: colors,
-            tooltip: 'Previous week',
+            tooltip: previousTooltip,
           ),
 
           // Center Date Range
@@ -55,7 +59,7 @@ class WeekNavigator extends StatelessWidget {
             icon: Icons.chevron_right_rounded,
             onTap: onNext,
             colors: colors,
-            tooltip: 'Next week',
+            tooltip: nextTooltip,
           ),
         ],
       ),

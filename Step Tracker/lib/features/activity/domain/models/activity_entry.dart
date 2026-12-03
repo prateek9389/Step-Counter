@@ -132,3 +132,204 @@ class WeekSummary {
     return '$startFormat – $endFormat';
   }
 }
+
+/// Reusable bar entry used by Day hourly breakdown and Year monthly breakdown charts.
+class PeriodBarEntry {
+  final String label;
+  final String fullLabel;
+  final int steps;
+  final bool isHighlighted;
+
+  const PeriodBarEntry({
+    required this.label,
+    required this.fullLabel,
+    required this.steps,
+    this.isHighlighted = false,
+  });
+}
+
+/// Computed real metrics for a single calendar day.
+class DayDetailSummary {
+  final DateTime date;
+  final int totalSteps;
+  final int targetSteps;
+  final double totalKm;
+  final int totalCalories;
+  final Duration totalDuration;
+  final List<PeriodBarEntry> hourlyBuckets;
+
+  const DayDetailSummary({
+    required this.date,
+    required this.totalSteps,
+    this.targetSteps = 10000,
+    required this.totalKm,
+    required this.totalCalories,
+    required this.totalDuration,
+    required this.hourlyBuckets,
+  });
+
+  WeekSummary get asSummary => WeekSummary(
+        weekStart: date,
+        weekEnd: date,
+        totalSteps: totalSteps,
+        targetSteps: targetSteps,
+        totalKm: totalKm,
+        totalCalories: totalCalories,
+        totalDuration: totalDuration,
+      );
+
+  String get formattedTitle {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final normalized = DateTime(date.year, date.month, date.day);
+    if (normalized == today) return 'Today';
+    if (normalized == today.subtract(const Duration(days: 1))) {
+      return 'Yesterday';
+    }
+    return DateFormat('EEE, MMM d').format(date);
+  }
+
+  String get formattedFullDate => DateFormat('EEEE, MMM d, yyyy').format(date);
+  String get formattedNavDate => DateFormat('EEE, MMM d, yyyy').format(date);
+}
+
+/// Single day cell inside the Month view calendar grid.
+class MonthDayCell {
+  final DateTime date;
+  final int dayNumber;
+  final int steps;
+  final bool hasActivity;
+  final bool goalReached;
+  final bool isFuture;
+
+  const MonthDayCell({
+    required this.date,
+    required this.dayNumber,
+    required this.steps,
+    required this.hasActivity,
+    required this.goalReached,
+    required this.isFuture,
+  });
+}
+
+/// Computed real metrics for a full calendar month.
+class MonthSummary {
+  final DateTime monthStart;
+  final int totalSteps;
+  final int targetSteps;
+  final double totalKm;
+  final int totalCalories;
+  final Duration totalDuration;
+  final int activeDays;
+  final int daysInMonth;
+  final int averageDailySteps;
+  final DateTime? bestDayDate;
+  final int bestDaySteps;
+  final List<MonthDayCell> calendarDays;
+
+  const MonthSummary({
+    required this.monthStart,
+    required this.totalSteps,
+    required this.targetSteps,
+    required this.totalKm,
+    required this.totalCalories,
+    required this.totalDuration,
+    required this.activeDays,
+    required this.daysInMonth,
+    required this.averageDailySteps,
+    required this.bestDayDate,
+    required this.bestDaySteps,
+    required this.calendarDays,
+  });
+
+  WeekSummary get asSummary => WeekSummary(
+        weekStart: monthStart,
+        weekEnd: DateTime(monthStart.year, monthStart.month, daysInMonth),
+        totalSteps: totalSteps,
+        targetSteps: targetSteps,
+        totalKm: totalKm,
+        totalCalories: totalCalories,
+        totalDuration: totalDuration,
+      );
+
+  String get formattedTitle {
+    final now = DateTime.now();
+    if (monthStart.year == now.year && monthStart.month == now.month) {
+      return 'This Month';
+    }
+    return DateFormat('MMMM').format(monthStart);
+  }
+
+  String get formattedRange =>
+      '1 – $daysInMonth ${DateFormat('MMM yyyy').format(monthStart)}';
+
+  String get formattedMonthYear => DateFormat('MMMM yyyy').format(monthStart);
+}
+
+/// Single month bar entry in the Year view 12-month chart.
+class MonthBarEntry {
+  final int monthNumber;
+  final String shortLabel;
+  final String fullLabel;
+  final int steps;
+  final bool isHighlighted;
+
+  const MonthBarEntry({
+    required this.monthNumber,
+    required this.shortLabel,
+    required this.fullLabel,
+    required this.steps,
+    this.isHighlighted = false,
+  });
+}
+
+/// Computed real metrics for a full calendar year.
+class YearSummary {
+  final int year;
+  final int totalSteps;
+  final int targetSteps;
+  final double totalKm;
+  final int totalCalories;
+  final Duration totalDuration;
+  final int activeDays;
+  final int activeMonths;
+  final int bestMonthNumber;
+  final int bestMonthSteps;
+  final List<MonthBarEntry> months;
+
+  const YearSummary({
+    required this.year,
+    required this.totalSteps,
+    required this.targetSteps,
+    required this.totalKm,
+    required this.totalCalories,
+    required this.totalDuration,
+    required this.activeDays,
+    required this.activeMonths,
+    required this.bestMonthNumber,
+    required this.bestMonthSteps,
+    required this.months,
+  });
+
+  WeekSummary get asSummary => WeekSummary(
+        weekStart: DateTime(year, 1, 1),
+        weekEnd: DateTime(year, 12, 31),
+        totalSteps: totalSteps,
+        targetSteps: targetSteps,
+        totalKm: totalKm,
+        totalCalories: totalCalories,
+        totalDuration: totalDuration,
+      );
+
+  String get formattedTitle =>
+      year == DateTime.now().year ? 'This Year' : '$year';
+
+  String get formattedRange => 'Jan – Dec $year';
+
+  String get bestMonthName {
+    if (bestMonthNumber < 1 || bestMonthNumber > 12 || bestMonthSteps <= 0) {
+      return '—';
+    }
+    return DateFormat('MMM').format(DateTime(year, bestMonthNumber, 1));
+  }
+}

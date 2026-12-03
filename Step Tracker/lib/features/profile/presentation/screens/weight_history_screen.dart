@@ -5,6 +5,8 @@ import 'package:intl/intl.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../widgets/common/floating_page_header.dart';
 import '../controllers/profile_controller.dart';
+import '../widgets/bmi_spectrum_bar.dart';
+import 'bmi_calculator_screen.dart';
 
 /// Weight History & BMI screen displaying real BMI category and recorded weight chart.
 class WeightHistoryScreen extends ConsumerWidget {
@@ -117,7 +119,9 @@ class WeightHistoryScreen extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.bold,
-                                  color: colors.primaryDarkGreenStart,
+                                  color: isDark
+                                      ? colors.limeAccent
+                                      : colors.primaryDarkGreenStart,
                                   fontFamily: 'Outfit',
                                 ),
                               ),
@@ -135,11 +139,109 @@ class WeightHistoryScreen extends ConsumerWidget {
                         fontFamily: 'Inter',
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    BmiSpectrumBar(bmi: profile.bmi),
                   ],
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: 14),
+
+              // BMI Calculator Option Card
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const BmiCalculatorScreen(),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(22),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 14,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.cardBackground,
+                      borderRadius: BorderRadius.circular(22),
+                      border: Border.all(
+                        color: colors.cardBorder,
+                        width: colors.cardBorderWidth,
+                      ),
+                      boxShadow: colors.cardShadow,
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: colors.profileMenuBmiIconHolder,
+                            shape: BoxShape.circle,
+                            border: isDark
+                                ? Border.all(
+                                    color: colors.profileMenuBmiAccent
+                                        .withValues(alpha: 0.35),
+                                  )
+                                : null,
+                          ),
+                          child: Icon(
+                            Icons.calculate_rounded,
+                            size: 22,
+                            color: colors.profileMenuBmiAccent,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'BMI Calculator',
+                                  style: TextStyle(
+                                    fontSize: 15.5,
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.textPrimary,
+                                    fontFamily: 'Outfit',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Calculate BMI with custom height, weight & units',
+                                  style: TextStyle(
+                                    fontSize: 12.5,
+                                    color: colors.textSecondary,
+                                    fontFamily: 'Inter',
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 22,
+                          color: colors.textMuted,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 16),
 
               // Weight Trend Chart Card
               Container(

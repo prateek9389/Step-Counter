@@ -3,18 +3,16 @@ import '../../../../core/theme/app_colors_extension.dart';
 import '../../../../widgets/common/floating_page_header.dart';
 
 /// Top header for Activity History screen.
-/// Features circular back button, title, subtitle, search/filter actions,
+/// Features circular back button, title, subtitle, search action,
 /// and the themed mountain hiker background illustration fitted cleanly at bottom-right.
 class ActivityHeader extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onSearch;
-  final VoidCallback? onFilter;
 
   const ActivityHeader({
     super.key,
     this.onBack,
     this.onSearch,
-    this.onFilter,
   });
 
   @override
@@ -119,15 +117,6 @@ class ActivityHeader extends StatelessWidget {
                       iconColor: colors.homeHeaderBtnIcon,
                       borderColor: colors.cardBorder,
                       tooltip: 'Search',
-                    ),
-                    const SizedBox(width: 8),
-                    HeaderCircleButton(
-                      icon: Icons.tune_rounded,
-                      onTap: onFilter ?? () {},
-                      backgroundColor: colors.cardBackground,
-                      iconColor: colors.homeHeaderBtnIcon,
-                      borderColor: colors.cardBorder,
-                      tooltip: 'Filter',
                     ),
                   ],
                 ),

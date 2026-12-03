@@ -25,19 +25,35 @@ class UserProfileData {
   int get dailyGoal => dailyStepGoal;
 
   /// Computed Body Mass Index (weight_kg / (height_m)^2)
-  double get bmi {
-    if (heightCm <= 0) return 0.0;
+  double get bmi => calculateBmi(weightKg: weightKg, heightCm: heightCm);
+
+  /// Clinical BMI Category
+  String get bmiCategory => categoryForBmi(bmi);
+
+  /// Shared BMI calculation helper (`weightKg / (heightM^2)`).
+  static double calculateBmi({
+    required double weightKg,
+    required double heightCm,
+  }) {
+    if (heightCm <= 0 || weightKg <= 0) return 0.0;
     final heightM = heightCm / 100.0;
     return weightKg / (heightM * heightM);
   }
 
-  /// Clinical BMI Category
-  String get bmiCategory {
-    final val = bmi;
-    if (val < 18.5) return 'Underweight';
-    if (val < 25.0) return 'Normal';
-    if (val < 30.0) return 'Overweight';
+  /// Standard WHO adult BMI category label.
+  static String categoryForBmi(double bmi) {
+    if (bmi < 18.5) return 'Underweight';
+    if (bmi < 25.0) return 'Normal';
+    if (bmi < 30.0) return 'Overweight';
     return 'Obese';
+  }
+
+  /// Healthy BMI (18.5 - 24.9) weight range in kilograms for [heightCm].
+  static ({double minKg, double maxKg}) healthyWeightRangeKg(double heightCm) {
+    if (heightCm <= 0) return (minKg: 0.0, maxKg: 0.0);
+    final heightM = heightCm / 100.0;
+    final hSq = heightM * heightM;
+    return (minKg: 18.5 * hSq, maxKg: 24.9 * hSq);
   }
 
   String get formattedHeight => '${heightCm.toInt()} cm';

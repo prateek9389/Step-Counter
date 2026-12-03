@@ -2,14 +2,18 @@ import 'package:flutter/material.dart';
 import '../../../../core/theme/app_colors_extension.dart';
 import '../../domain/models/activity_entry.dart';
 
-/// "This Week" high-level summary hero card with dark green gradient,
-/// progress bar, and 3 key metrics rows.
+/// Summary hero card for Day, Week, Month, or Year periods with dark green gradient,
+/// animated progress bar, and 3 key metric rows.
 class WeekSummaryCard extends StatefulWidget {
   final WeekSummary summary;
+  final String title;
+  final String? dateRangeText;
 
   const WeekSummaryCard({
     super.key,
     required this.summary,
+    this.title = 'This Week',
+    this.dateRangeText,
   });
 
   @override
@@ -111,7 +115,7 @@ class _WeekSummaryCardState extends State<WeekSummaryCard>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            'This Week',
+                            widget.title,
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
@@ -132,7 +136,7 @@ class _WeekSummaryCardState extends State<WeekSummaryCard>
                                 ),
                                 const SizedBox(width: 5),
                                 Text(
-                                  summary.formattedDateRange,
+                                  widget.dateRangeText ?? summary.formattedDateRange,
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: colors.thisWeekTextSecondary,

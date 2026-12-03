@@ -120,11 +120,21 @@ void main() {
 
           expect(tester.takeException(), isNull);
 
-          // Weekly Progress
+          // Weekly Progress: all 7 days visible cleanly and "steps" below "10,000"
           expect(find.text('Weekly Progress'), findsOneWidget);
           expect(find.text('View More'), findsOneWidget);
-          expect(find.text('10,000 steps'), findsOneWidget);
-          expect(find.text('10,248 steps'), findsOneWidget);
+          for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+            expect(find.text(day), findsOneWidget);
+          }
+          expect(find.text('10,000'), findsOneWidget);
+          expect(find.text('10,248'), findsWidgets);
+          expect(find.text('steps'), findsWidgets);
+          final goalBottom = tester.getBottomLeft(find.text('10,000')).dy;
+          final stepsLabels = find.text('steps');
+          expect(
+            tester.getTopLeft(stepsLabels.first).dy,
+            greaterThanOrEqualTo(goalBottom - 2),
+          );
 
           // AI Coach & Next Challenge
           expect(find.text('AI Coach'), findsOneWidget);
@@ -181,7 +191,11 @@ void main() {
 
           expect(tester.takeException(), isNull);
           expect(find.text('Weekly Progress'), findsOneWidget);
-          expect(find.text('10,000 steps'), findsOneWidget);
+          for (final day in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']) {
+            expect(find.text(day), findsOneWidget);
+          }
+          expect(find.text('10,000'), findsOneWidget);
+          expect(find.text('steps'), findsWidgets);
           expect(find.text('AI Coach'), findsOneWidget);
           expect(find.text('Next Challenge'), findsOneWidget);
           expect(find.text('Keep the Streak! 🔥'), findsOneWidget);
